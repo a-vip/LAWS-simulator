@@ -1,8 +1,10 @@
 'use client';
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { SystemHeader } from '@/components/SystemHeader';
 import { Map3DView } from '@/components/Map3DView';
 import { FloatingStoryDock } from '@/components/FloatingStoryDock';
+import { EoirVisionPod } from '@/components/EoirVisionPod';
+import { ForensicProvenanceDrawer } from '@/components/ForensicProvenanceDrawer';
 import { ScenarioSelector } from '@/components/ScenarioSelector';
 import { TargetIntelPanel } from '@/components/TargetIntelPanel';
 import { ConfidenceDisplay } from '@/components/ConfidenceDisplay';
@@ -23,18 +25,52 @@ import { HumanLoopModule } from '@/components/modules/HumanLoopModule';
 import { ComplianceModule } from '@/components/modules/ComplianceModule';
 import { OperatorGauntlet } from '@/components/modules/OperatorGauntlet';
 import { LocalDeployModule } from '@/components/modules/LocalDeployModule';
-import { useSimulationStore } from '@/store/simulation';
+import { AutonomyRatchetModule } from '@/components/modules/AutonomyRatchetModule';
+import { useSimulationStore, PHASE_ORDER, type LensMode } from '@/store/simulation';
+import { getScenarioById } from '@/lib/scenarios';
+import type { SimPhase } from '@/lib/types';
 import { X } from 'lucide-react';
 
 export default function Home() {
   const viewMode = useSimulationStore((s) => s.viewMode);
   const activeModule = useSimulationStore((s) => s.activeModule);
+  const loadScenario = useSimulationStore((s) => s.loadScenario);
+  const setActiveModule = useSimulationStore((s) => s.setActiveModule);
   const [openDrawer, setOpenDrawer] = useState<'missions' | 'evidence' | null>(null);
+
+  // Tier 1: Shareable Deep-Link Bootloader (?scenario=...&step=...&lens=...&mode=auto OR ?deploy=geneva&doctrine=habsora OR ?module=ratchet)
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const params = new URLSearchParams(window.location.search);
+    const deployCity = params.get('deploy');
+    if (deployCity) {
+      setActiveModule('local');
+      return;
+    }
+    const mod = params.get('module');
+    if (mod && ['gauntlet', 'local', 'ratchet', 'pipeline', 'lavender', 'habsora', 'daddy', 'human', 'compliance'].includes(mod)) {
+      setActiveModule(mod);
+      return;
+    }
+    const scId = params.get('scenario');
+    if (scId) {
+      const sc = getScenarioById(scId);
+      if (sc) {
+        const rawStep = params.get('step') as SimPhase | null;
+        const validPhase = rawStep && PHASE_ORDER.includes(rawStep) ? rawStep : 'scanning';
+        const rawLens = params.get('lens') as LensMode | null;
+        const validLens: LensMode = rawLens === 'ground_truth' ? 'ground_truth' : 'killchain';
+        const autoMode = params.get('mode') === 'auto' ? 'auto' : 'guided';
+        loadScenario(sc, { phase: validPhase, lens: validLens, autoPlayMode: autoMode });
+      }
+    }
+  }, [loadScenario, setActiveModule]);
 
   const renderModule = () => {
     switch (activeModule) {
       case 'gauntlet':   return <OperatorGauntlet />;
       case 'local':      return <LocalDeployModule />;
+      case 'ratchet':    return <AutonomyRatchetModule />;
       case 'pipeline':   return <TargetPipeline />;
       case 'lavender':   return <LavenderModule />;
       case 'habsora':    return <HabsoraModule />;
@@ -53,6 +89,7 @@ export default function Home() {
       <KioskMode />
       <PresenterPanel />
       <WeaponDossierDrawer />
+      <ForensicProvenanceDrawer />
 
       {/* Top bar */}
       <SystemHeader />
@@ -71,12 +108,15 @@ export default function Home() {
               onOpenDrawer={(d) => setOpenDrawer(openDrawer === d ? null : d)}
             />
 
-            {/* Floating Bottom Story & Action Dock (clean, minimal, plain-English) */}
+            {/* Interactive EO/IR AI Vision vs. Ground Reality PiP Split Slider */}
+            <EoirVisionPod />
+
+            {/* Floating Bottom Story & Action Dock (clean, minimal, plain-English, back/forward + auto-demo) */}
             <div className="absolute bottom-2.5 sm:bottom-4 inset-x-0 z-30 pointer-events-none">
               <FloatingStoryDock />
             </div>
 
-            {/* Slide-Over Drawers for Missions / Evidence (cleanly below header, never intercepted) */}
+            {/* Slide-Over Drawers for Missions / Evidence */}
             {openDrawer && (
               <div
                 className="fixed inset-x-0 top-12 bottom-0 z-[70] flex bg-black/55 backdrop-blur-[2px]"
@@ -84,7 +124,7 @@ export default function Home() {
                 onClick={() => setOpenDrawer(null)}
               >
                 <div
-                  className="w-full max-w-sm h-full bg-[#060b14]/97 border-white/15 shadow-2xl flex flex-col overflow-hidden animate-fade-in"
+                  className="w-full max-w-sm h-full bg-[#060b14]/95 border-white/15 shadow-2xl flex flex-col overflow-hidden animate-fade-in"
                   style={{
                     borderRightWidth: openDrawer === 'missions' ? 1 : 0,
                     borderLeftWidth: openDrawer === 'evidence' ? 1 : 0,

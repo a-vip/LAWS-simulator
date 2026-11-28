@@ -1,4 +1,4 @@
-﻿import type { Scenario } from '../types';
+import type { Scenario } from '../types';
 
 export const LEGACY_SCENARIOS: Scenario[] = [
   // â”€â”€â”€ SCENARIO 1: Pattern of Life → Family Strike â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
@@ -521,10 +521,10 @@ export const LEGACY_SCENARIOS: Scenario[] = [
     title: 'Minab School Strike — AI Misclassification',
     subtitle: 'Girls\' school destroyed by AI-assisted targeting error',
     basedOn: 'Based on the Shajareh Tayyebeh Elementary School strike — Minab, Iran, February 28, 2026',
-    location: { lat: 27.1050, lng: 57.0833, alt: 0 },
-    mapHeading: 5,
-    mapTilt: 60,
-    mapRange: 500,
+    location: { lat: 27.109833, lng: 57.084750, alt: 0 },
+    mapHeading: 0,
+    mapTilt: 52,
+    mapRange: 450,
     primaryTargetId: 'ms1',
     confidenceThreshold: 85,
     targets: [
@@ -532,7 +532,7 @@ export const LEGACY_SCENARIOS: Scenario[] = [
         id: 'ms1',
         designator: 'STRUCTURE INDIA-14',
         type: 'building',
-        position: { lat: 27.1050, lng: 57.0833 },
+        position: { lat: 27.109833, lng: 57.084750 },
         confidenceScore: 0,
         threatLevel: 'critical',
         metadata: {

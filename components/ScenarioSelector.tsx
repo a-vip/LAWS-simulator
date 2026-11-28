@@ -1,5 +1,7 @@
 'use client';
 import { SCENARIOS } from '@/lib/scenarios';
+import { PLAIN_SCENARIO_BRIEFS } from '@/lib/engine/plainBriefs';
+import { SCENARIO_THUMBNAILS } from '@/lib/scenarioThumbnails';
 import { useSimulationStore } from '@/store/simulation';
 import clsx from 'clsx';
 import { Play, AlertTriangle, Sparkles } from 'lucide-react';
@@ -13,88 +15,91 @@ export function ScenarioSelector() {
   const renderItem = (scenario: (typeof SCENARIOS)[number]) => {
     const isActive = activeScenario?.id === scenario.id;
     const isHorizon = scenario.era === 'horizon_2027_2030';
+    const plain = PLAIN_SCENARIO_BRIEFS[scenario.id];
+    const thumb = SCENARIO_THUMBNAILS[scenario.id];
     return (
       <button
         key={scenario.id}
         onClick={() => loadScenario(scenario)}
         className={clsx(
-          'w-full text-left rounded border p-2 transition-all text-[9.5px] group cursor-pointer',
+          'w-full text-left rounded-lg border p-2 transition-all group cursor-pointer flex items-center gap-2.5',
           isActive
             ? isHorizon
               ? 'border-purple-400 bg-purple-950/35'
               : 'border-terminal-green bg-terminal-green-dim/30'
-            : 'border-terminal-border bg-terminal-panel hover:border-terminal-border-bright hover:bg-terminal-card'
+            : 'border-white/10 bg-[#090f1b] hover:border-white/25 hover:bg-white/[0.04]'
         )}
       >
-        <div className="flex items-start justify-between gap-1.5">
-          <div className="flex-1 min-w-0">
-            <div
-              className={clsx(
-                'font-bold truncate',
-                isActive
-                  ? isHorizon
-                    ? 'text-purple-300'
-                    : 'text-terminal-green'
-                  : 'text-terminal-text group-hover:text-terminal-text-header'
-              )}
-            >
-              {scenario.title}
-            </div>
-            <div className="text-[8px] text-terminal-text-faint mt-0.5 truncate">
-              {scenario.theater} · {scenario.year}
-            </div>
-          </div>
-          <Play
-            className={clsx(
-              'w-3 h-3 shrink-0 mt-0.5 transition-colors',
-              isActive ? 'text-terminal-green' : 'text-terminal-text-faint group-hover:text-terminal-text'
-            )}
+        {thumb && (
+          <img
+            src={thumb}
+            alt=""
+            className="w-16 h-10 rounded object-cover shrink-0 border border-white/10 opacity-90 group-hover:opacity-100"
+            loading="lazy"
           />
+        )}
+        <div className="flex-1 min-w-0 font-sans">
+          <div
+            className={clsx(
+              'text-[11.5px] font-bold truncate leading-snug',
+              isActive
+                ? isHorizon
+                  ? 'text-purple-300'
+                  : 'text-terminal-green'
+                : 'text-slate-100 group-hover:text-white'
+            )}
+          >
+            {plain?.plainTitle ?? scenario.title}
+          </div>
+          <div className="text-[9.5px] font-mono text-slate-400 mt-0.5 truncate">
+            {scenario.theater} · {scenario.year}
+          </div>
+          <div className="text-[8.5px] font-mono text-sky-400 truncate mt-0.5">
+            {plain?.realWeaponLabel ?? scenario.playoutType.replace(/_/g, ' ')}
+          </div>
         </div>
-        <div className="mt-1 flex items-center justify-between gap-1 text-[7.5px]">
-          <span className="text-terminal-blue uppercase font-bold truncate">
-            ⚡ {scenario.playoutType.replace(/_/g, ' ')}
-          </span>
-          <span className="text-terminal-text-faint shrink-0">
-            {scenario.evidenceSignals.length} sig
-          </span>
-        </div>
+        <Play
+          className={clsx(
+            'w-3.5 h-3.5 shrink-0 transition-colors',
+            isActive ? 'text-terminal-green' : 'text-slate-500 group-hover:text-white'
+          )}
+        />
       </button>
     );
   };
 
   return (
-    <div className="bg-terminal-card border border-terminal-border rounded p-2.5 font-mono">
-      <div className="flex items-center justify-between mb-2">
-        <span className="text-[9.5px] tracking-widest text-terminal-text-dim font-bold">
+    <div className="bg-[#060b14] border border-white/10 rounded-xl p-2.5">
+      <div className="flex items-center justify-between mb-2 font-mono">
+        <span className="text-[10px] tracking-widest text-slate-300 font-bold">
           MISSIONS ({SCENARIOS.length})
         </span>
         {phase !== 'idle' && (
           <button
             onClick={resetSimulation}
-            className="text-[8.5px] border border-terminal-border text-terminal-text-dim px-2 py-0.5 rounded hover:border-terminal-text-dim hover:text-terminal-text transition-colors cursor-pointer"
+            className="text-[9px] border border-white/15 text-slate-300 px-2 py-0.5 rounded hover:border-white/30 hover:text-white transition-colors cursor-pointer"
           >
             RESET
           </button>
         )}
       </div>
 
-      <div className="space-y-1.5 max-h-[340px] overflow-y-auto pr-1">
-        <div className="text-[8px] font-black text-terminal-green tracking-widest uppercase px-1">
+      <div className="space-y-1.5 max-h-[calc(100vh-195px)] overflow-y-auto pr-1">
+        <div className="text-[8.5px] font-mono font-black text-terminal-green tracking-widest uppercase px-1">
           DOCUMENTED ({documented.length})
         </div>
         {documented.map(renderItem)}
 
-        <div className="text-[8px] font-black text-purple-300 tracking-widest uppercase px-1 pt-2 flex items-center gap-1">
+        <div className="text-[8.5px] font-mono font-black text-purple-300 tracking-widest uppercase px-1 pt-2 flex items-center gap-1">
           <Sparkles className="w-2.5 h-2.5" />
           HORIZON 2027–2030 ({horizon.length})
         </div>
         {horizon.map(renderItem)}
       </div>
 
-      <div className="mt-2 pt-2 border-t border-terminal-border flex gap-1.5 text-[8.5px] text-terminal-amber/80">
-        <AlertTriangle className="w-3 h-3 shrink-0 mt-0.5" />
-        <span>Documented incidents and R&amp;D-grounded projections separated clearly for legal rigor.</span>
+      <div className="mt-2.5 pt-2 border-t border-white/10 flex gap-1.5 text-[9.5px] font-sans text-amber-200/80">
+        <AlertTriangle className="w-3.5 h-3.5 shrink-0 mt-0.5 text-terminal-amber" />
+        <span>Documented investigations and R&amp;D projections separated clearly for diplomatic rigor.</span>
       </div>
     </div>
   );

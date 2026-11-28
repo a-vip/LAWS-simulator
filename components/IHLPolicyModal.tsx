@@ -70,6 +70,7 @@ export function IHLPolicyModal({
   const [sortGroup, setSortGroup] = useState<LawsPosition | 'ALL'>('ALL');
   const [search, setSearch] = useState('');
   const [copiedCode, setCopiedCode] = useState<string | null>(null);
+  const [treatyTrack, setTreatyTrack] = useState<'ccw' | 'ottawa'>('ccw');
 
   const daysRemaining = useMemo(() => getDaysTo2028Deadline(), []);
 
@@ -203,6 +204,100 @@ export function IHLPolicyModal({
             >
               <X size={13} />
             </button>
+          </div>
+        </div>
+
+        {/* ── TIER 2: 193-STATE "163 vs. 5" INTERACTIVE UN CONSENSUS SIMULATOR ── */}
+        <div
+          style={{
+            padding: '12px 16px',
+            borderBottom: '1px solid rgba(255,255,255,0.08)',
+            background: treatyTrack === 'ccw' ? 'rgba(40,8,14,0.45)' : 'rgba(5,32,22,0.45)',
+            flexShrink: 0,
+            transition: 'background 0.25s ease',
+          }}
+        >
+          <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: '8px', marginBottom: '8px' }}>
+            <div>
+              <div style={{ fontSize: '9px', fontWeight: 900, letterSpacing: '0.12em', color: treatyTrack === 'ccw' ? '#ff5263' : '#00e58f' }}>
+                OCT 2026 UNGA FIRST COMMITTEE (193 MEMBER STATES) · 163 YES · 9 ABSTAIN · 5 NO
+              </div>
+              <div style={{ fontSize: '11px', color: '#e2e8f0', fontFamily: 'Inter, sans-serif', marginTop: '2px', fontWeight: 600 }}>
+                {treatyTrack === 'ccw'
+                  ? 'CCW Consensus Rule (Geneva): A single military power veto blocks all 163 states — stalled to 2028.'
+                  : 'Ottawa / Oslo Parallel-Track Precedent: Majority negotiation adopts a binding global treaty without a veto.'}
+              </div>
+            </div>
+            <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap' }}>
+              <button
+                onClick={() => setTreatyTrack('ccw')}
+                style={{
+                  padding: '5px 10px',
+                  borderRadius: '6px',
+                  fontSize: '9px',
+                  fontWeight: 900,
+                  cursor: 'pointer',
+                  border: treatyTrack === 'ccw' ? '1px solid #ff2a3c' : '1px solid rgba(255,255,255,0.15)',
+                  background: treatyTrack === 'ccw' ? '#ff1a2e' : 'rgba(255,255,255,0.05)',
+                  color: treatyTrack === 'ccw' ? '#ffffff' : '#cbd5e1',
+                }}
+              >
+                SIMULATE CCW VETO
+              </button>
+              <button
+                onClick={() => setTreatyTrack('ottawa')}
+                style={{
+                  padding: '5px 10px',
+                  borderRadius: '6px',
+                  fontSize: '9px',
+                  fontWeight: 900,
+                  cursor: 'pointer',
+                  border: treatyTrack === 'ottawa' ? '1px solid #00d47e' : '1px solid rgba(255,255,255,0.15)',
+                  background: treatyTrack === 'ottawa' ? '#00d47e' : 'rgba(255,255,255,0.05)',
+                  color: treatyTrack === 'ottawa' ? '#04120c' : '#cbd5e1',
+                }}
+              >
+                SIMULATE OTTAWA / OSLO TRACK →
+              </button>
+            </div>
+          </div>
+
+          {/* 193-Member UNGA Voting Dot Matrix */}
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: '3px', alignItems: 'center' }}>
+            {Array.from({ length: 193 }, (_, i) => {
+              const isNo = i >= 188; // 5 NO
+              const isAbstain = i >= 179 && i < 188; // 9 ABSTAIN
+              const isAbsent = i >= 163 && i < 179; // 16 ABSENT
+              const bg = isNo
+                ? '#ff1a2e'
+                : isAbstain
+                ? '#ffaa00'
+                : isAbsent
+                ? '#334155'
+                : treatyTrack === 'ccw'
+                ? 'rgba(0,212,126,0.32)'
+                : '#00d47e';
+              const shadow =
+                isNo && treatyTrack === 'ccw'
+                  ? '0 0 6px #ff1a2e'
+                  : !isNo && !isAbstain && !isAbsent && treatyTrack === 'ottawa'
+                  ? '0 0 5px rgba(0,212,126,0.65)'
+                  : 'none';
+              return (
+                <span
+                  key={i}
+                  title={isNo ? 'Voted NO (Blocks CCW Consensus)' : isAbstain ? 'Abstained' : isAbsent ? 'Absent / Non-voting' : 'Voted YES for Binding LAWS Treaty'}
+                  style={{
+                    width: '6.5px',
+                    height: '6.5px',
+                    borderRadius: '2px',
+                    background: bg,
+                    boxShadow: shadow,
+                    transition: 'all 0.25s ease',
+                  }}
+                />
+              );
+            })}
           </div>
         </div>
 

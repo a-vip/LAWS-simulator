@@ -109,9 +109,18 @@ gmp-map-3d-marker {
   display: none !important;
 }
 
-/* Raster tile filter for tactical color grade */
+/* Raster tile filter — bright, high-clarity satellite imagery so real buildings & markings stay crisp */
 .maplibregl-canvas {
-  filter: brightness(0.62) contrast(1.38) saturate(0.82) hue-rotate(-2deg);
+  filter: brightness(0.92) contrast(1.12) saturate(0.95);
+}
+
+/* Respect accessibility motion preferences (photosensitivity safety in conference halls) */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
 }
 
 /* Leaflet legacy — only applies if Leaflet is loaded for other pages */

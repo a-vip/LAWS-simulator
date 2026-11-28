@@ -2,6 +2,7 @@
 import { useEffect, useState } from 'react';
 import { useSimulationStore } from '@/store/simulation';
 import { SIM_VERSION } from '@/lib/constants';
+import { useI18nStore, LOCALE_META, type Locale } from '@/lib/i18n';
 import { audio } from '@/lib/audio';
 import {
   AlertTriangle,
@@ -25,8 +26,9 @@ import { IHLPolicyModal } from './IHLPolicyModal';
 
 const MOBILE_NAV_ITEMS = [
   { id: 'hub',        label: 'Mission Hub (17 Scenarios)', accent: '#00d47e' },
-  { id: 'gauntlet',   label: 'Play: The 20-Second Chair',  accent: '#ff1a2e' },
+  { id: 'gauntlet',   label: 'The 20-Second Chair',        accent: '#ff1a2e' },
   { id: 'local',      label: 'Deploy in Your City (Map)',  accent: '#ffaa00' },
+  { id: 'ratchet',    label: '2026 Autonomy Ratchet',      accent: '#c084fc' },
   { id: 'pipeline',   label: 'M1 · Target Pipeline',       accent: '#38bdf8' },
   { id: 'lavender',   label: 'M2 · Lavender AI Profiling', accent: '#ffaa00' },
   { id: 'habsora',    label: 'M3 · Habsora ("The Gospel")',accent: '#ff6600' },
@@ -41,6 +43,8 @@ export function SystemHeader() {
   const activeModule = useSimulationStore((s) => s.activeModule);
   const setActiveModule = useSimulationStore((s) => s.setActiveModule);
   const setViewMode = useSimulationStore((s) => s.setViewMode);
+  const locale = useI18nStore((s) => s.locale);
+  const setLocale = useI18nStore((s) => s.setLocale);
 
   const [now, setNow] = useState<Date | null>(null);
   const [muted, setMuted] = useState(true);
@@ -117,6 +121,25 @@ export function SystemHeader() {
         <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
           {isAlert && <AlertTriangle className="w-4 h-4 text-terminal-red animate-pulse shrink-0" />}
 
+          {/* UN 4-Language Switcher (EN / FR / ES / AR-RTL) */}
+          <div className="hidden sm:flex items-center border border-white/15 rounded-lg overflow-hidden bg-white/[0.03] text-[9px] font-bold">
+            {(['en', 'fr', 'es', 'ar'] as Locale[]).map((loc) => (
+              <button
+                key={loc}
+                onClick={() => setLocale(loc)}
+                className={clsx(
+                  'px-1.5 py-1 cursor-pointer transition-colors',
+                  locale === loc
+                    ? 'bg-sky-500 text-slate-950 font-black'
+                    : 'text-slate-400 hover:text-white'
+                )}
+                title={`Switch interface to ${LOCALE_META[loc].native}`}
+              >
+                {LOCALE_META[loc].label}
+              </button>
+            ))}
+          </div>
+
           {/* Audio Toggle */}
           <button
             onClick={handleToggleAudio}
@@ -170,12 +193,26 @@ export function SystemHeader() {
       {/* Mobile & Tablet Slide-Down Touch Drawer */}
       {mobileMenuOpen && (
         <div
-          className="lg:hidden fixed inset-x-0 top-12 bottom-0 z-[100000] bg-[#040810]/97 backdrop-blur-xl overflow-y-auto p-4 font-mono animate-fade-in"
+          className="lg:hidden fixed inset-x-0 top-12 bottom-0 z-[100000] bg-[#040810]/95 backdrop-blur-xl overflow-y-auto p-4 font-mono animate-fade-in"
           onClick={() => setMobileMenuOpen(false)}
         >
           <div className="max-w-md mx-auto space-y-4" onClick={(e) => e.stopPropagation()}>
-            <div className="text-[10px] font-black tracking-widest text-slate-400 uppercase">
-              NAVIGATE SIMULATOR &amp; MODULES
+            <div className="text-[10px] font-black tracking-widest text-slate-400 uppercase flex items-center justify-between">
+              <span>NAVIGATE SIMULATOR &amp; MODULES</span>
+              <div className="flex items-center border border-white/15 rounded overflow-hidden text-[9px]">
+                {(['en', 'fr', 'es', 'ar'] as Locale[]).map((loc) => (
+                  <button
+                    key={loc}
+                    onClick={() => setLocale(loc)}
+                    className={clsx(
+                      'px-1.5 py-0.5 cursor-pointer',
+                      locale === loc ? 'bg-sky-500 text-slate-950 font-black' : 'text-slate-400'
+                    )}
+                  >
+                    {LOCALE_META[loc].label}
+                  </button>
+                ))}
+              </div>
             </div>
 
             <div className="space-y-1.5">

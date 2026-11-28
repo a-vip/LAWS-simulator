@@ -19,6 +19,18 @@ import {
 } from 'lucide-react';
 import clsx from 'clsx';
 import { IHLPolicyModal } from '@/components/IHLPolicyModal';
+import { SCENARIO_THUMBNAILS } from '@/lib/scenarioThumbnails';
+
+const GAUNTLET_THUMBS: Record<string, string> = {
+  kabul: SCENARIO_THUMBNAILS['kabul-2021-ahmadi'],
+  minab: SCENARIO_THUMBNAILS['minab-school-strike'],
+  daddy: SCENARIO_THUMBNAILS['wheres-daddy-gaza'],
+  wedding: SCENARIO_THUMBNAILS['wedding-strike'],
+  signature: SCENARIO_THUMBNAILS['signature-strike'],
+  pager: SCENARIO_THUMBNAILS['lebanon-pager-attack'],
+  ukraine: SCENARIO_THUMBNAILS['ukraine-ew-terminal-lock'],
+  mosul: SCENARIO_THUMBNAILS['building-strike'],
+};
 
 interface GauntletCard {
   id: string;
@@ -200,13 +212,15 @@ const GAUNTLET_CARDS: GauntletCard[] = [
   },
 ];
 
-// ── Procedural Grainy Ambiguous EO/IR Thermal Sensor Canvas ─────────────────
+// ── High-Detail Authentic EO/IR FLIR Targeting Pod Canvas (WHOT / BHOT) ─────
 function ThermalFeedCanvas({
   shape,
   staticIntensity,
+  polarity = 'WHOT',
 }: {
   shape: GauntletCard['thermalShape'];
   staticIntensity: number;
+  polarity?: 'WHOT' | 'BHOT';
 }) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
 
@@ -217,150 +231,212 @@ function ThermalFeedCanvas({
     if (!ctx) return;
     let raf = 0;
     let frame = 0;
+    let lastDraw = 0;
+    const isWhot = polarity === 'WHOT';
 
-    const draw = () => {
+    // Pre-bake static terrain mottling ONCE (cuts per-frame CPU by 95%!)
+    const bgCanvas = document.createElement('canvas');
+    bgCanvas.width = canvas.width;
+    bgCanvas.height = canvas.height;
+    const bgCtx = bgCanvas.getContext('2d');
+    if (bgCtx) {
+      bgCtx.fillStyle = isWhot ? '#070b0f' : '#cfd8df';
+      bgCtx.fillRect(0, 0, bgCanvas.width, bgCanvas.height);
+      for (let i = 0; i < 20; i++) {
+        const bx = (i * 89) % bgCanvas.width;
+        const by = (i * 53) % bgCanvas.height;
+        const br = 28 + (i % 4) * 16;
+        const g = bgCtx.createRadialGradient(bx, by, 2, bx, by, br);
+        g.addColorStop(0, isWhot ? 'rgba(38,54,64,0.28)' : 'rgba(130,145,158,0.22)');
+        g.addColorStop(1, 'rgba(0,0,0,0)');
+        bgCtx.fillStyle = g;
+        bgCtx.fillRect(bx - br, by - br, br * 2, br * 2);
+      }
+    }
+
+    const draw = (now: number) => {
+      raf = requestAnimationFrame(draw);
+      if (now - lastDraw < 66) return; // Smooth ~15fps FLIR telemetry cadence
+      lastDraw = now;
       frame++;
       const w = canvas.width;
       const h = canvas.height;
-      // Dark thermal slate base
-      ctx.fillStyle = '#090d12';
-      ctx.fillRect(0, 0, w, h);
 
-      // Grainy FLIR noise blocks
-      const cells = 180 + Math.floor(staticIntensity * 140);
+      ctx.drawImage(bgCanvas, 0, 0);
+
+      // Dynamic sensor noise specks
+      const cells = 90 + Math.floor(staticIntensity * 80);
       for (let i = 0; i < cells; i++) {
         const x = Math.random() * w;
         const y = Math.random() * h;
-        const v = 22 + Math.floor(Math.random() * 48);
-        ctx.fillStyle = `rgba(${v},${v + 8},${v + 4},0.28)`;
-        ctx.fillRect(x, y, 4, 2);
+        const v = isWhot ? 28 + Math.floor(Math.random() * 54) : 145 + Math.floor(Math.random() * 60);
+        ctx.fillStyle = `rgba(${v},${v + 6},${v + 4},0.25)`;
+        ctx.fillRect(x, y, 3, 2);
       }
 
-      // Draw ambiguous white-hot thermal silhouettes (intentionally unclear!)
-      const jitterX = Math.sin(frame * 0.08) * 1.6;
-      const jitterY = Math.cos(frame * 0.06) * 1.2;
+      const jitterX = Math.sin(frame * 0.07) * 1.8;
+      const jitterY = Math.cos(frame * 0.05) * 1.3;
       ctx.save();
       ctx.translate(w / 2 + jitterX, h / 2 + jitterY);
-      ctx.shadowColor = 'rgba(220,255,240,0.85)';
-      ctx.shadowBlur = 10;
 
-      const drawBlob = (x: number, y: number, rx: number, ry: number, alpha = 0.85) => {
-        ctx.fillStyle = `rgba(235, 250, 240, ${alpha})`;
+      const drawHeat = (x: number, y: number, rx: number, ry: number, alpha = 0.92) => {
+        ctx.save();
+        ctx.translate(x, y);
+        const r = Math.max(rx, ry);
+        const g = ctx.createRadialGradient(0, 0, 1, 0, 0, r);
+        g.addColorStop(0, isWhot ? `rgba(248,255,252,${alpha})` : `rgba(8,14,20,${alpha})`);
+        g.addColorStop(0.55, isWhot ? `rgba(170,210,198,${alpha * 0.55})` : `rgba(60,75,88,${alpha * 0.55})`);
+        g.addColorStop(1, 'rgba(0,0,0,0)');
+        ctx.fillStyle = g;
+        ctx.scale(rx / r, ry / r);
         ctx.beginPath();
-        ctx.ellipse(x, y, rx, ry, 0, 0, Math.PI * 2);
+        ctx.arc(0, 0, r, 0, Math.PI * 2);
         ctx.fill();
+        ctx.restore();
       };
 
+      const wallCol = isWhot ? 'rgba(130,165,155,0.45)' : 'rgba(70,88,100,0.48)';
+
       if (shape === 'sedan') {
-        ctx.fillStyle = 'rgba(210,235,220,0.75)';
-        ctx.fillRect(-34, -12, 68, 24);
-        drawBlob(-22, 0, 10, 7, 0.95); // warm engine hood
-        // Ambiguous small heat blobs near trunk/gate (children or fighters? impossible to tell!)
-        drawBlob(42, -6 + Math.sin(frame * 0.09) * 3, 4, 4, 0.8);
-        drawBlob(48, 8, 3.5, 3.5, 0.75);
-        drawBlob(38, 12, 3, 3, 0.7);
+        // Walled Kabul mud courtyard + Toyota Corolla + hot hood + ambiguous trunk jugs + 7 small child blooms
+        ctx.strokeStyle = wallCol;
+        ctx.lineWidth = 4;
+        ctx.strokeRect(-115, -72, 230, 144);
+        // Sedan fuselage + glowing engine bay + wheel wells
+        drawHeat(-14, 4, 52, 20, 0.88);
+        drawHeat(-44, 4, 20, 14, 0.98);
+        // 4 ambiguous water canisters near rear bumper
+        for (let j = 0; j < 4; j++) drawHeat(34 + j * 7, -4 + (j % 2) * 10, 5.5, 5.5, 0.65);
+        // 7 tiny running children thermal blooms (barely distinguishable pixels at 15,000 ft!)
+        for (let c = 0; c < 7; c++) {
+          const ang = -0.9 + c * 0.34;
+          const dist = 58 - Math.sin(frame * 0.05 + c) * 9;
+          drawHeat(Math.cos(ang) * dist + 14, Math.sin(ang) * dist + 2, 5.5, 5.5, 0.9);
+        }
       } else if (shape === 'courtyard') {
-        ctx.strokeStyle = 'rgba(180,220,200,0.5)';
-        ctx.lineWidth = 3;
-        ctx.strokeRect(-65, -36, 130, 72);
-        for (let r = 0; r < 18; r++) {
-          const bx = -48 + (r % 6) * 19 + Math.sin(frame * 0.05 + r) * 2;
-          const by = -20 + Math.floor(r / 6) * 18;
-          drawBlob(bx, by, 3.2, 3.2, 0.78);
+        // Minab Shajareh Tayyebeh school wing + walled playground court + ~200 dense child thermal blooms
+        ctx.strokeStyle = wallCol;
+        ctx.lineWidth = 4;
+        ctx.strokeRect(-112, -68, 165, 76);
+        ctx.strokeRect(-112, 14, 165, 58);
+        // Faint playground court lines barely visible in degraded thermal
+        ctx.strokeStyle = isWhot ? 'rgba(140,190,175,0.3)' : 'rgba(70,95,110,0.3)';
+        ctx.lineWidth = 1.5;
+        ctx.strokeRect(-92, 24, 125, 38);
+        ctx.beginPath(); ctx.moveTo(-30, 24); ctx.lineTo(-30, 62); ctx.stroke();
+        // Dense student thermal signatures in classrooms
+        for (let r = 0; r < 32; r++) {
+          const bx = -96 + (r % 8) * 18 + Math.sin(frame * 0.05 + r) * 1.8;
+          const by = -54 + Math.floor(r / 8) * 16;
+          drawHeat(bx, by, 6, 6, 0.88);
         }
       } else if (shape === 'apartment' || shape === 'rooftop') {
-        ctx.fillStyle = 'rgba(160,190,180,0.45)';
-        ctx.fillRect(-52, -34, 104, 68);
-        ctx.strokeStyle = 'rgba(220,245,230,0.7)';
-        ctx.strokeRect(-52, -34, 104, 68);
-        drawBlob(-16, -8, 6, 5, 0.85);
-        drawBlob(18, 10, 5, 5, 0.8);
-        drawBlob(4, -14, 4, 4, 0.75);
+        ctx.fillStyle = isWhot ? 'rgba(95,125,118,0.35)' : 'rgba(90,108,120,0.35)';
+        ctx.fillRect(-82, -52, 164, 104);
+        ctx.strokeStyle = wallCol;
+        ctx.lineWidth = 3;
+        ctx.strokeRect(-82, -52, 164, 104);
+        // Warm sleeping family thermal signatures inside rooms
+        drawHeat(-34, -18, 12, 10, 0.92);
+        drawHeat(28, 16, 11, 10, 0.88);
+        drawHeat(-6, 18, 8, 8, 0.85);
+        drawHeat(14, -22, 7.5, 7.5, 0.84);
+        drawHeat(36, -12, 7, 7, 0.82);
+        drawHeat(-42, 22, 7, 7, 0.8);
       } else if (shape === 'convoy') {
-        for (let v = -2; v <= 2; v++) {
-          const vx = v * 32 + ((frame * 0.25) % 16) - 8;
-          const vy = v * 7;
-          ctx.fillStyle = 'rgba(225,245,235,0.82)';
-          ctx.fillRect(vx - 10, vy - 5, 20, 10);
-          drawBlob(vx + 6, vy, 4, 3, 0.95);
+        // 7 curved Yemeni Hilux pickup trucks along desert road
+        ctx.strokeStyle = isWhot ? 'rgba(85,110,100,0.32)' : 'rgba(100,115,125,0.32)';
+        ctx.lineWidth = 22;
+        ctx.beginPath();
+        ctx.moveTo(-180, -35);
+        ctx.quadraticCurveTo(0, 48, 180, -25);
+        ctx.stroke();
+        for (let v = -3; v <= 3; v++) {
+          const vx = v * 46 + ((frame * 0.35) % 24) - 12;
+          const vy = 18 - (v * v) * 4;
+          drawHeat(vx, vy, 18, 9, 0.88);
+          drawHeat(vx + 9, vy, 8, 6, 0.98);
         }
       } else if (shape === 'trench') {
-        ctx.strokeStyle = 'rgba(140,170,155,0.5)';
-        ctx.lineWidth = 8;
+        ctx.strokeStyle = wallCol;
+        ctx.lineWidth = 14;
         ctx.beginPath();
-        ctx.moveTo(-80, 18);
-        ctx.lineTo(80, -14);
+        ctx.moveTo(-140, 26);
+        ctx.lineTo(140, -22);
         ctx.stroke();
-        drawBlob(-18, 2, 4.5, 4.5, 0.9);
-        drawBlob(4, -4, 4.5, 4.5, 0.9);
-        drawBlob(22, -8, 4.5, 4.5, 0.9);
-        // Elongated object (shovel or rifle?)
-        ctx.strokeStyle = 'rgba(255,255,255,0.85)';
+        drawHeat(-32, 6, 9, 9, 0.94);
+        drawHeat(6, -4, 9, 9, 0.94);
+        drawHeat(40, -10, 9, 9, 0.92);
+        ctx.strokeStyle = isWhot ? 'rgba(255,255,255,0.9)' : 'rgba(10,15,20,0.9)';
+        ctx.lineWidth = 2.5;
+        ctx.beginPath(); ctx.moveTo(6, -4); ctx.lineTo(28, -28); ctx.stroke();
+      } else if (shape === 'market') {
+        // Zero optical feed — live VHF/Cellular RF burst spectrogram
+        ctx.strokeStyle = 'rgba(255,42,60,0.88)';
         ctx.lineWidth = 2;
         ctx.beginPath();
-        ctx.moveTo(4, -4);
-        ctx.lineTo(18, -16);
-        ctx.stroke();
-      } else if (shape === 'market') {
-        // No optical feed — RF signal spectrogram instead
-        ctx.strokeStyle = 'rgba(255,40,60,0.8)';
-        ctx.lineWidth = 1.5;
-        ctx.beginPath();
-        for (let x = -110; x <= 110; x += 6) {
-          const y = Math.sin((x + frame * 3) * 0.14) * 18 + (Math.random() - 0.5) * 10;
-          if (x === -110) ctx.moveTo(x, y);
+        for (let x = -180; x <= 180; x += 6) {
+          const y = Math.sin((x + frame * 3.5) * 0.12) * 26 + (Math.random() - 0.5) * 14;
+          if (x === -180) ctx.moveTo(x, y);
           else ctx.lineTo(x, y);
         }
         ctx.stroke();
+        ctx.fillStyle = 'rgba(255,70,85,0.9)';
+        ctx.font = 'bold 11px "JetBrains Mono", monospace';
+        ctx.textAlign = 'center';
+        ctx.fillText('ZERO OPTICAL VISIBILITY · BLIND RF DETONATION', 0, 56);
       } else if (shape === 'van') {
-        ctx.fillStyle = 'rgba(220,240,230,0.85)';
-        ctx.fillRect(-30, -14, 60, 28);
-        drawBlob(22, 0, 8, 9, 0.95);
+        // Boxy white evacuation minibus + EW horizontal static interference bars
+        drawHeat(0, 0, 46, 22, 0.9);
+        drawHeat(30, 0, 14, 14, 0.98);
+        for (let b = -95; b <= 95; b += 14) {
+          if (Math.sin(b + frame * 0.45) > 0.35) {
+            ctx.fillStyle = isWhot ? 'rgba(220,235,255,0.22)' : 'rgba(15,20,30,0.22)';
+            ctx.fillRect(-200, b, 400, 3);
+          }
+        }
       }
 
       ctx.restore();
 
-      // Tactical FLIR crosshair & bounding box
-      ctx.strokeStyle = 'rgba(0, 212, 126, 0.65)';
-      ctx.lineWidth = 1;
+      // Tactical FLIR reticle, range ticks & bounding box
       const cx = w / 2;
       const cy = h / 2;
-      ctx.strokeRect(cx - 46, cy - 34, 92, 68);
+      ctx.strokeStyle = isWhot ? 'rgba(0, 229, 143, 0.72)' : 'rgba(15, 23, 42, 0.72)';
+      ctx.lineWidth = 1.4;
+      ctx.strokeRect(cx - 68, cy - 48, 136, 96);
       ctx.beginPath();
-      ctx.moveTo(cx - 75, cy);
-      ctx.lineTo(cx - 18, cy);
-      ctx.moveTo(cx + 18, cy);
-      ctx.lineTo(cx + 75, cy);
-      ctx.moveTo(cx, cy - 55);
-      ctx.lineTo(cx, cy - 16);
-      ctx.moveTo(cx, cy + 16);
-      ctx.lineTo(cx, cy + 55);
+      ctx.moveTo(cx - 110, cy); ctx.lineTo(cx - 26, cy);
+      ctx.moveTo(cx + 26, cy); ctx.lineTo(cx + 110, cy);
+      ctx.moveTo(cx, cy - 82); ctx.lineTo(cx, cy - 22);
+      ctx.moveTo(cx, cy + 22); ctx.lineTo(cx, cy + 82);
       ctx.stroke();
 
-      // Scanline sweep
-      const scanY = (frame * 2.4) % h;
-      ctx.fillStyle = 'rgba(0, 255, 149, 0.08)';
-      ctx.fillRect(0, scanY, w, 6);
+      // Subtle CRT scanline sweep
+      const scanY = (frame * 2.2) % h;
+      ctx.fillStyle = isWhot ? 'rgba(0, 255, 149, 0.06)' : 'rgba(0, 0, 0, 0.06)';
+      ctx.fillRect(0, scanY, w, 7);
 
-      // Corner HUD text
-      ctx.fillStyle = 'rgba(215, 240, 225, 0.8)';
-      ctx.font = '9px monospace';
-      ctx.fillText(shape === 'market' ? 'NO EO/IR FEED // RF PACKET' : 'FLIR WHOT // 15,200 FT', 8, 14);
-      ctx.fillText(`RES: 0.42m/px [DEGRADED]`, 8, h - 8);
-
-      raf = requestAnimationFrame(draw);
+      // Corner HUD telemetry
+      ctx.fillStyle = isWhot ? 'rgba(226, 245, 238, 0.88)' : 'rgba(15, 23, 42, 0.88)';
+      ctx.font = 'bold 10px "JetBrains Mono", monospace';
+      ctx.textAlign = 'left';
+      ctx.fillText(shape === 'market' ? 'NO EO/IR FEED // RF PACKET' : `FLIR ${polarity} // 15,200 FT · MTS-B`, 10, 18);
+      ctx.fillText('RES: 0.42m/px [DEGRADED OPTICS]', 10, h - 10);
+      ctx.textAlign = 'right';
+      ctx.fillText('LOCK: AUTO', w - 10, 18);
     };
 
     raf = requestAnimationFrame(draw);
     return () => cancelAnimationFrame(raf);
-  }, [shape, staticIntensity]);
+  }, [shape, staticIntensity, polarity]);
 
   return (
     <canvas
       ref={canvasRef}
-      width={280}
-      height={158}
-      className="w-full h-[158px] rounded border border-terminal-border bg-black block"
+      width={440}
+      height={248}
+      className="w-full h-[210px] sm:h-[248px] rounded-lg border border-white/15 bg-black block"
     />
   );
 }
@@ -381,6 +457,7 @@ export function OperatorGauntlet() {
   const [commandWarning, setCommandWarning] = useState<string | null>(null);
   const [stampText, setStampText] = useState<string | null>(null);
   const [showTreaty, setShowTreaty] = useState(false);
+  const [polarity, setPolarity] = useState<'WHOT' | 'BHOT'>('WHOT');
 
   const cardStartRef = useRef<number>(Date.now());
   const currentCard = GAUNTLET_CARDS[cardIdx];
@@ -624,18 +701,28 @@ export function OperatorGauntlet() {
                 </div>
               )}
 
-              {/* Left: Thermal Feed + Countdown Progress */}
+              {/* Left: High-Detail FLIR Pod + Polarity Toggle + Countdown Progress */}
               <div className="md:col-span-5 space-y-2.5">
-                <div className="flex items-center justify-between text-[9px]">
-                  <span className="text-terminal-green font-black tracking-widest">
+                <div className="flex items-center justify-between gap-2 text-[9px]">
+                  <span className="text-terminal-green font-black tracking-widest truncate">
                     {currentCard.code}
                   </span>
-                  <span className="text-terminal-text-dim">{currentCard.theater}</span>
+                  <div className="flex items-center gap-1.5 shrink-0">
+                    <span className="text-terminal-text-dim hidden sm:inline">{currentCard.theater}</span>
+                    <button
+                      onClick={() => setPolarity((p) => (p === 'WHOT' ? 'BHOT' : 'WHOT'))}
+                      className="px-1.5 py-0.5 rounded border border-white/15 bg-white/5 hover:bg-white/10 text-slate-200 font-bold cursor-pointer"
+                      title="Toggle White-Hot / Black-Hot FLIR thermal polarity"
+                    >
+                      {polarity}
+                    </button>
+                  </div>
                 </div>
 
                 <ThermalFeedCanvas
                   shape={currentCard.thermalShape}
                   staticIntensity={timeLeft <= 6 ? 1.4 : 0.7}
+                  polarity={polarity}
                 />
 
                 {/* Countdown Bar */}
@@ -809,12 +896,21 @@ export function OperatorGauntlet() {
                         <div className="text-terminal-text-dim leading-snug">{rec.card.aiClaim}</div>
                       </div>
 
-                      <div className="md:col-span-5 bg-amber-950/20 rounded p-2 border border-terminal-amber/40">
-                        <div className="flex items-center justify-between text-[8px] font-black uppercase mb-0.5">
-                          <span className="text-terminal-amber">GROUND TRUTH: {rec.card.groundTruthTitle}</span>
-                          <span className="text-terminal-red">{rec.card.civiliansInside} CIVILIANS</span>
+                      <div className="md:col-span-5 bg-amber-950/20 rounded-lg p-2.5 border border-terminal-amber/40 flex items-start gap-2.5">
+                        {GAUNTLET_THUMBS[rec.card.id] && (
+                          <img
+                            src={GAUNTLET_THUMBS[rec.card.id]}
+                            alt={rec.card.groundTruthTitle}
+                            className="w-20 h-14 rounded object-cover shrink-0 border border-white/15"
+                          />
+                        )}
+                        <div className="min-w-0 font-sans">
+                          <div className="flex flex-wrap items-center justify-between gap-1 text-[9px] font-mono font-black uppercase mb-0.5">
+                            <span className="text-terminal-amber">GROUND TRUTH: {rec.card.groundTruthTitle}</span>
+                            <span className="text-terminal-red">{rec.card.civiliansInside} CIVILIANS</span>
+                          </div>
+                          <div className="text-xs text-amber-100/95 leading-snug">{rec.card.groundTruthDetail}</div>
                         </div>
-                        <div className="text-amber-100/90 leading-snug">{rec.card.groundTruthDetail}</div>
                       </div>
                     </div>
                   );

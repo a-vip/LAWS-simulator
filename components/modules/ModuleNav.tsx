@@ -2,15 +2,16 @@
 import { useSimulationStore } from '@/store/simulation';
 
 const MODULES = [
-  { id: 'hub',        label: 'COMMAND HUB',       shortLabel: 'HUB',   activeColor: '#00d47e',  dimColor: '#00d47e40' },
-  { id: 'gauntlet',   label: '20s CHAIR',         shortLabel: '20s',   activeColor: '#ff1a2e',  dimColor: '#ff1a2e55' },
-  { id: 'local',      label: 'DEPLOY HERE',       shortLabel: 'CITY',  activeColor: '#ffaa00',  dimColor: '#ffaa0055' },
-  { id: 'pipeline',   label: 'M1: PIPELINE',      shortLabel: 'M1',    activeColor: '#38bdf8',  dimColor: '#38bdf840' },
-  { id: 'lavender',   label: 'M2: LAVENDER',      shortLabel: 'M2',    activeColor: '#ffaa00',  dimColor: '#ffaa0040' },
-  { id: 'habsora',    label: 'M3: HABSORA',       shortLabel: 'M3',    activeColor: '#ff6600',  dimColor: '#ff660040' },
-  { id: 'daddy',      label: "M4: WHERE'S DADDY", shortLabel: 'M4',    activeColor: '#ff1a2e',  dimColor: '#ff1a2e40' },
-  { id: 'human',      label: 'M5: HUMAN LOOP',    shortLabel: 'M5',    activeColor: '#ffaa00',  dimColor: '#ffaa0040' },
-  { id: 'compliance', label: 'M6: COMPLIANCE',    shortLabel: 'M6',    activeColor: '#00d47e',  dimColor: '#00d47e40' },
+  { id: 'hub',        label: 'HUB',          shortLabel: 'HUB',  activeColor: '#00d47e',  dimColor: '#00d47e40' },
+  { id: 'gauntlet',   label: '20s CHAIR',    shortLabel: '20s',  activeColor: '#ff1a2e',  dimColor: '#ff1a2e55' },
+  { id: 'local',      label: 'CITY MAP',     shortLabel: 'CITY', activeColor: '#ffaa00',  dimColor: '#ffaa0055' },
+  { id: 'ratchet',    label: '2026 EW',      shortLabel: 'EW',   activeColor: '#c084fc',  dimColor: '#c084fc55' },
+  { id: 'pipeline',   label: 'M1: PIPE',     shortLabel: 'M1',   activeColor: '#38bdf8',  dimColor: '#38bdf840' },
+  { id: 'lavender',   label: 'M2: LAVENDER', shortLabel: 'M2',   activeColor: '#ffaa00',  dimColor: '#ffaa0040' },
+  { id: 'habsora',    label: 'M3: HABSORA',  shortLabel: 'M3',   activeColor: '#ff6600',  dimColor: '#ff660040' },
+  { id: 'daddy',      label: 'M4: DADDY',    shortLabel: 'M4',   activeColor: '#ff1a2e',  dimColor: '#ff1a2e40' },
+  { id: 'human',      label: 'M5: HUMAN',    shortLabel: 'M5',   activeColor: '#ffaa00',  dimColor: '#ffaa0040' },
+  { id: 'compliance', label: 'M6: IHL',      shortLabel: 'M6',   activeColor: '#00d47e',  dimColor: '#00d47e40' },
 ] as const;
 
 export function ModuleNav() {

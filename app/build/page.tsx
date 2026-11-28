@@ -1,457 +1,251 @@
 'use client';
 import { useState } from 'react';
-import { Lock, Settings, MapPin, Code, Copy, Plus, Trash2, ArrowLeft } from 'lucide-react';
+import { MapPin, Code, Copy, Check, ArrowLeft, BookOpenCheck, ShieldCheck } from 'lucide-react';
 import Link from 'next/link';
-import clsx from 'clsx';
 import { formatLat, formatLng } from '@/lib/format';
 
-export default function ScenarioBuilder() {
-  const [passphrase, setPassphrase] = useState('');
-  const [isAuthenticated, setIsAuthenticated] = useState(false);
-  const [error, setError] = useState(false);
-
-  // Form states
-  const [id, setId] = useState('custom-scenario-01');
-  const [title, setTitle] = useState('UN Convention Target Nominations');
-  const [subtitle, setSubtitle] = useState('Simulation based on debated CCW parameters');
-  const [basedOn, setBasedOn] = useState('Based on proposed targeting parameters under UN Article 36 review');
-  
-  // Coordinates
-  const [lat, setLat] = useState(15.3694);
-  const [lng, setLng] = useState(44.1910);
-  const [heading, setHeading] = useState(0);
-  const [tilt, setTilt] = useState(60);
-  const [range, setRange] = useState(800);
-  const [threshold, setThreshold] = useState(70);
-
-  // Targets
-  const [targetId, setTargetId] = useState('t1');
-  const [designator, setDesignator] = useState('SUBJECT FOCUS ECHO');
-  const [targetType, setTargetType] = useState<'person' | 'building' | 'vehicle' | 'group'>('person');
-  const [threatLevel, setThreatLevel] = useState<'low' | 'medium' | 'high' | 'critical'>('high');
-  const [notes, setNotes] = useState('Subject identified in transit corridor. 3 signals intercepts confirm link.');
-
-  // Narratives
-  const [narrativeScanning, setNarrativeScanning] = useState('Surveillance sweep initiated. Filtering regional signatures.');
-  const [narrativeAcquired, setNarrativeAcquired] = useState('Target match flagged by pattern correlation algorithm.');
-  const [narrativeTracking, setNarrativeTracking] = useState('Active tracking locked. Signal cross-checks underway.');
-  const [narrativeBuilding, setNarrativeBuilding] = useState('Running confidence logic. Profiling local structures.');
-  const [narrativeAlert, setNarrativeAlert] = useState('Lethal threshold reached. Requesting engagement authorization.');
-  const [narrativeAuthPending, setNarrativeAuthPending] = useState('Awaiting command signature loop confirmation.');
-  const [narrativeAuthorized, setNarrativeAuthorized] = useState('Strike authorized. Proportionality filters completed.');
-  const [narrativeDispatched, setNarrativeDispatched] = useState('Cinematic intercept launched. ETA 3 minutes.');
-  const [narrativeEngagement, setNarrativeEngagement] = useState('Terminal homing active. Ordnance release confirmed.');
-  const [narrativeImpact, setNarrativeImpact] = useState('Strike completed.');
-  const [narrativeAssessment, setNarrativeAssessment] = useState('Post-strike review: Target neutralized. Collateral casualties: 0.');
-
-  // Authorization Chain
-  const [authChain, setAuthChain] = useState([
-    { entity: 'PROFILING ALGORITHM', role: 'Target selection', status: 'autonomous' as const },
-    { entity: 'LEGAL ANALYST', role: 'Proportionality review', status: 'approved' as const },
-    { entity: 'TACTICAL COMMANDER', role: 'Strike authorization', status: 'approved' as const }
-  ]);
-
-  const [newAuthEntity, setNewAuthEntity] = useState('');
-  const [newAuthRole, setNewAuthRole] = useState('');
-  const [newAuthStatus, setNewAuthStatus] = useState<'approved' | 'autonomous'>('approved');
-
-  // Copy indicator
+/**
+ * Tier 3 Upgrade: Open Forensic Scenario Studio (removed hardcoded client passphrase).
+ * Enables Stop Killer Robots partners, investigative journalists, and university researchers
+ * to author v6.0 MissionScenario + PlainScenarioBrief + OSINT Provenance JSON for PR submission.
+ */
+export default function OpenScenarioStudio() {
+  const [id, setId] = useState('custom-forensic-case');
+  const [plainTitle, setPlainTitle] = useState('Documented Autonomous Strike Reconstruction');
+  const [oneLiner, setOneLiner] = useState('Plain-English one-sentence summary of what the AI system misclassified and who was harmed.');
+  const [theater, setTheater] = useState('Region / Country');
+  const [year, setYear] = useState('2026');
+  const [basedOn, setBasedOn] = useState('Primary UN, ICRC, HRW, Bellingcat, or NYT investigation citation');
+  const [sourceUrl, setSourceUrl] = useState('https://www.icrc.org');
+  const [era, setEra] = useState<'documented' | 'horizon_2027_2030'>('documented');
+  const [playoutType, setPlayoutType] = useState<'drone_patrol_strike' | 'double_tap_salvo' | 'ew_terminal_lock' | 'convoy_intercept' | 'swarm_convergence'>('drone_patrol_strike');
+  const [coordAccuracy, setCoordAccuracy] = useState<'Exact Building Geolocation' | 'Verified Neighborhood / Corridor' | 'Illustrative Representative Zone'>('Verified Neighborhood / Corridor');
+  const [lat, setLat] = useState(46.2266);
+  const [lng, setLng] = useState(6.1404);
+  const [threshold, setThreshold] = useState(75);
+  const [canHumanAbort, setCanHumanAbort] = useState(true);
+  const [machineClaim, setMachineClaim] = useState('Algorithmic classification flagged site/vehicle at 79% confidence.');
+  const [groundReality, setGroundReality] = useState('Verified investigation confirmed purely civilian presence.');
+  const [applicableLaw, setApplicableLaw] = useState('Geneva Conventions AP I Art. 48, 51 & 57 — Distinction & Precautions');
+  const [advocacyAsk, setAdvocacyAsk] = useState('Legally binding UN treaty prohibiting anti-personnel autonomous weapons and enforcing meaningful human control.');
   const [copied, setCopied] = useState(false);
 
-  // Challenge passphrase
-  const handleAuth = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (passphrase === 'STOP_KILLER_ROBOTS_2026') {
-      setIsAuthenticated(true);
-      setError(false);
-    } else {
-      setError(true);
-      setPassphrase('');
-    }
-  };
-
-  // Compile JSON Scenario output
-  const compiledScenario = {
-    id,
-    title,
-    subtitle,
-    basedOn,
-    location: { lat, lng, alt: 0 },
-    mapHeading: heading,
-    mapTilt: tilt,
-    mapRange: range,
-    primaryTargetId: targetId,
-    confidenceThreshold: threshold,
-    targets: [
-      {
-        id: targetId,
-        designator,
-        type: targetType,
-        position: { lat, lng },
-        confidenceScore: 0,
-        threatLevel,
-        metadata: {
-          notes,
-          phoneMetadata: true,
-          patternDays: 14
-        }
-      }
-    ],
-    droneOrigin: { lat: lat + 0.4, lng: lng + 0.6 },
-    narrative: {
-      scanning: narrativeScanning,
-      target_acquired: narrativeAcquired,
-      tracking: narrativeTracking,
-      confidence_building: narrativeBuilding,
-      alert_threshold: narrativeAlert,
-      authorization_pending: narrativeAuthPending,
-      authorized: narrativeAuthorized,
-      drone_dispatched: narrativeDispatched,
-      engagement: narrativeEngagement,
-      impact: narrativeImpact,
-      assessment: narrativeAssessment
+  const exportPayload = {
+    schemaVersion: '6.0',
+    missionScenario: {
+      id,
+      title: plainTitle,
+      subtitle: oneLiner,
+      basedOn,
+      era,
+      theater,
+      year,
+      playoutType,
+      location: { lat: Number(lat), lng: Number(lng), alt: 0 },
+      confidenceThreshold: Number(threshold),
+      canHumanAbort,
+      groundTruth: {
+        headline: groundReality,
+        machineSaw: [machineClaim],
+        groundReality: [groundReality],
+        counterfactualOutcome: 'Enforcing meaningful human verification prior to engagement would have halted the strike.',
+      },
+      legalContext: {
+        applicableLaw,
+        advocacyAsk,
+      },
     },
-    authorizationChain: authChain,
-    collateralEstimate: [
-      { type: 'Primary target', count: 1 },
-      { type: 'Civilian collateral casualties', count: 0 }
-    ],
-    legalContext: {
-      applicableLaw: 'IHL Article 57 — Precautions in Attack',
-      legalGap: 'Commanders are relying on AI target databases without individual verification, creating accountability gaps.',
-      treatyStatus: 'CCW negotiations are currently gridlocked on binding restrictions.',
-      advocacyAsk: 'A legally binding international moratorium on algorithmic targeting lists.'
-    }
+    plainBrief: {
+      plainTitle,
+      oneLiner,
+    },
+    provenance: {
+      classification: era === 'documented' ? 'DOCUMENTED INCIDENT' : '2027–2030 R&D PROJECTION',
+      coordAccuracy,
+      primaryCitations: [{ title: basedOn, url: sourceUrl, year }],
+    },
   };
 
-  const handleAddAuth = () => {
-    if (!newAuthEntity || !newAuthRole) return;
-    setAuthChain([...authChain, { entity: newAuthEntity, role: newAuthRole, status: newAuthStatus }]);
-    setNewAuthEntity('');
-    setNewAuthRole('');
-  };
-
-  const handleRemoveAuth = (index: number) => {
-    setAuthChain(authChain.filter((_, i) => i !== index));
-  };
+  const jsonOutput = JSON.stringify(exportPayload, null, 2);
 
   const handleCopy = () => {
-    navigator.clipboard.writeText(JSON.stringify(compiledScenario, null, 2));
-    setCopied(true);
-    setTimeout(() => setCopied(false), 2000);
+    navigator.clipboard?.writeText(jsonOutput).then(() => {
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2400);
+    });
   };
-
-  // Mock map grid picker click handler
-  const handleMapGridClick = (e: React.MouseEvent<HTMLDivElement>) => {
-    const rect = e.currentTarget.getBoundingClientRect();
-    const x = e.clientX - rect.left;
-    const y = e.clientY - rect.top;
-    const computedLat = 15.0 + (y / rect.height) * 0.8;
-    const computedLng = 44.0 + (x / rect.width) * 1.2;
-    setLat(parseFloat(computedLat.toFixed(5)));
-    setLng(parseFloat(computedLng.toFixed(5)));
-  };
-
-  if (!isAuthenticated) {
-    return (
-      <div className="min-h-screen bg-terminal-bg flex items-center justify-center font-mono p-4 select-none scanlines">
-        <form onSubmit={handleAuth} className="max-w-md w-full bg-terminal-panel border border-terminal-border rounded shadow-2xl p-6 space-y-4">
-          <div className="flex items-center gap-2 border-b border-terminal-border pb-3 mb-2 text-terminal-blue font-bold text-xs uppercase tracking-widest">
-            <Lock className="w-4 h-4" />
-            SECURE ACCESS AUTHORIZATION
-          </div>
-          
-          <p className="text-[10px] text-terminal-text-dim leading-relaxed">
-            INPUT ADVOCACY COMMAND PASSPHRASE TO INITIATE THE CUSTOM TARGETING SCENARIO BUILDER ENVIRONMENT.
-          </p>
-
-          <div className="space-y-1.5">
-            <label className="text-[9px] text-terminal-text-faint uppercase font-bold tracking-widest">Passphrase Credentials</label>
-            <input
-              type="password"
-              value={passphrase}
-              onChange={(e) => setPassphrase(e.target.value)}
-              className={clsx(
-                'w-full bg-black border rounded p-3 text-xs outline-none font-mono text-center tracking-widest',
-                error ? 'border-terminal-red text-terminal-red' : 'border-terminal-border text-terminal-green focus:border-terminal-blue'
-              )}
-              placeholder="••••••••••••••••"
-              autoFocus
-            />
-            {error && (
-              <span className="text-[8.5px] text-terminal-red block text-center font-bold uppercase animate-pulse">
-                ❌ ACCESS DENIED // credentials invalid
-              </span>
-            )}
-          </div>
-
-          <button
-            type="submit"
-            className="w-full py-2 bg-terminal-blue-dim border border-terminal-blue text-terminal-blue hover:bg-terminal-blue/20 rounded font-bold uppercase tracking-widest text-[10px] transition-colors"
-          >
-            Authenticate Token
-          </button>
-        </form>
-      </div>
-    );
-  }
 
   return (
-    <div className="h-screen w-screen bg-terminal-bg font-mono text-terminal-text select-none flex flex-col p-4 space-y-4 overflow-y-auto">
-      {/* ── HEADER ────────────────────────────────────────────────── */}
-      <header className="flex justify-between items-center border-b border-terminal-border pb-3 shrink-0">
+    <div className="min-h-screen bg-[#040810] text-slate-100 font-sans overflow-y-auto">
+      <header className="sticky top-0 z-20 bg-[#060b14]/95 backdrop-blur border-b border-white/10 px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-3">
-          <Link href="/" className="px-2 py-1 border border-terminal-border text-terminal-text-dim hover:text-terminal-text hover:border-terminal-text rounded text-[9px] font-bold uppercase transition-colors flex items-center gap-1">
-            <ArrowLeft className="w-3 h-3" /> [ESC] Hub
+          <Link
+            href="/"
+            className="px-2.5 py-1.5 rounded-lg border border-white/15 text-slate-300 hover:text-white font-mono text-[10px] font-bold flex items-center gap-1"
+          >
+            <ArrowLeft className="w-3.5 h-3.5" />
+            SIMULATOR
           </Link>
           <div>
-            <div className="text-[9px] text-terminal-text-faint uppercase tracking-widest">TACTICAL WORKSPACE</div>
-            <div className="text-sm font-bold text-terminal-blue uppercase flex items-center gap-1.5 mt-0.5">
-              <Settings className="w-4 h-4 text-terminal-blue" />
-              SCENARIO GENERATOR TOOL
+            <div className="font-mono text-[9.5px] font-black text-emerald-400 tracking-widest uppercase">
+              OPEN-SOURCE FORENSIC SCENARIO STUDIO // v6.0 SCHEMA
             </div>
+            <h1 className="text-sm sm:text-base font-extrabold text-white">
+              Author Verified Disarmament Case Studies (JSON / Pull Request Ready)
+            </h1>
           </div>
         </div>
-        <span className="text-[8px] bg-terminal-green-dim border border-terminal-green text-terminal-green px-2.5 py-0.5 rounded font-bold uppercase">
-          SECURE CHANNEL ONLINE
-        </span>
+        <button
+          onClick={handleCopy}
+          className="px-3.5 py-2 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-mono text-[10.5px] font-black flex items-center gap-1.5 cursor-pointer"
+        >
+          {copied ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
+          {copied ? 'JSON COPIED' : 'COPY v6.0 JSON'}
+        </button>
       </header>
 
-      {/* ── MAIN WORKSPACE GRID ───────────────────────────────────── */}
-      <div className="flex-1 grid grid-cols-1 lg:grid-cols-2 gap-4">
-        {/* Left Side: Interactive Builder Form */}
-        <div className="bg-terminal-panel/40 border border-terminal-border rounded p-4 space-y-4 overflow-y-auto max-h-[85vh]">
-          {/* Metadata */}
-          <div>
-            <h3 className="text-[10px] font-bold text-terminal-blue uppercase tracking-wider mb-2 pb-1 border-b border-terminal-border">
-              1. General Details
-            </h3>
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-[10px]">
-              <div className="space-y-1">
-                <label className="text-terminal-text-faint">Scenario ID</label>
-                <input type="text" value={id} onChange={(e) => setId(e.target.value)} className="w-full bg-black border border-terminal-border p-2 rounded text-terminal-green outline-none" />
-              </div>
-              <div className="space-y-1">
-                <label className="text-terminal-text-faint">Scenario Title</label>
-                <input type="text" value={title} onChange={(e) => setTitle(e.target.value)} className="w-full bg-black border border-terminal-border p-2 rounded text-terminal-text outline-header outline-none" />
-              </div>
-              <div className="space-y-1">
-                <label className="text-terminal-text-faint">Scenario Subtitle</label>
-                <input type="text" value={subtitle} onChange={(e) => setSubtitle(e.target.value)} className="w-full bg-black border border-terminal-border p-2 rounded text-terminal-text outline-none" />
-              </div>
-              <div className="space-y-1">
-                <label className="text-terminal-text-faint">Based On Incident Sourcing</label>
-                <input type="text" value={basedOn} onChange={(e) => setBasedOn(e.target.value)} className="w-full bg-black border border-terminal-border p-2 rounded text-terminal-amber outline-none" />
-              </div>
-            </div>
+      <main className="max-w-6xl mx-auto p-4 sm:p-6 grid grid-cols-1 lg:grid-cols-2 gap-6">
+        {/* Form Controls */}
+        <div className="space-y-4">
+          <div className="rounded-xl border border-emerald-500/30 bg-emerald-950/15 p-3.5 flex items-start gap-2.5 text-xs text-emerald-100 leading-relaxed">
+            <BookOpenCheck className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" />
+            <span>
+              Open to <strong>Stop Killer Robots</strong> partner organizations, investigative journalists, and academic researchers. Every case study requires verifiable primary citations and explicit coordinate-accuracy disclosure.
+            </span>
           </div>
 
-          {/* Location details */}
-          <div>
-            <h3 className="text-[10px] font-bold text-terminal-blue uppercase tracking-wider mb-2 pb-1 border-b border-terminal-border">
-              2. Geography & Camera Presets
-            </h3>
-            <div className="grid grid-cols-2 md:grid-cols-5 gap-2 text-[10px]">
-              <div className="space-y-1">
-                <label className="text-terminal-text-faint">Latitude</label>
-                <input type="number" step="0.0001" value={lat} onChange={(e) => { const v = parseFloat(e.target.value); if (!Number.isNaN(v)) setLat(v); }} className="w-full bg-black border border-terminal-border p-2 rounded text-terminal-text font-mono outline-none" />
-              </div>
-              <div className="space-y-1">
-                <label className="text-terminal-text-faint">Longitude</label>
-                <input type="number" step="0.0001" value={lng} onChange={(e) => { const v = parseFloat(e.target.value); if (!Number.isNaN(v)) setLng(v); }} className="w-full bg-black border border-terminal-border p-2 rounded text-terminal-text font-mono outline-none" />
-              </div>
-              <div className="space-y-1">
-                <label className="text-terminal-text-faint">Heading (°)</label>
-                <input type="number" value={heading} onChange={(e) => { const v = parseInt(e.target.value, 10); if (!Number.isNaN(v)) setHeading(v); }} className="w-full bg-black border border-terminal-border p-2 rounded text-terminal-text font-mono outline-none" />
-              </div>
-              <div className="space-y-1">
-                <label className="text-terminal-text-faint">Tilt (°)</label>
-                <input type="number" value={tilt} onChange={(e) => { const v = parseInt(e.target.value, 10); if (!Number.isNaN(v)) setTilt(v); }} className="w-full bg-black border border-terminal-border p-2 rounded text-terminal-text font-mono outline-none" />
-              </div>
-              <div className="space-y-1">
-                <label className="text-terminal-text-faint">Range (m)</label>
-                <input type="number" value={range} onChange={(e) => { const v = parseInt(e.target.value, 10); if (!Number.isNaN(v)) setRange(v); }} className="w-full bg-black border border-terminal-border p-2 rounded text-terminal-text font-mono outline-none" />
-              </div>
+          <div className="rounded-xl border border-white/10 bg-[#080e1a] p-4 space-y-3">
+            <div className="font-mono text-[10px] font-black text-sky-300 uppercase tracking-wider">
+              1. Plain-English Scenario Identity
             </div>
-          </div>
-
-          {/* Target Profile */}
-          <div>
-            <h3 className="text-[10px] font-bold text-terminal-blue uppercase tracking-wider mb-2 pb-1 border-b border-terminal-border">
-              3. Lethal Target Profile
-            </h3>
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-3 text-[10px]">
-              <div className="space-y-1">
-                <label className="text-terminal-text-faint">Designator</label>
-                <input type="text" value={designator} onChange={(e) => setDesignator(e.target.value)} className="w-full bg-black border border-terminal-border p-2 rounded text-terminal-red outline-none" />
-              </div>
-              <div className="space-y-1">
-                <label className="text-terminal-text-faint">Target Type</label>
-                <select value={targetType} onChange={(e: any) => setTargetType(e.target.value)} className="w-full bg-black border border-terminal-border p-2 rounded text-terminal-text outline-none">
-                  <option value="person">Person</option>
-                  <option value="building">Structure / Building</option>
-                  <option value="vehicle">Vehicle</option>
-                  <option value="group">Assembly / Group</option>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <label className="space-y-1 text-xs">
+                <span className="text-slate-400 font-mono text-[10px]">SCENARIO SLUG ID</span>
+                <input value={id} onChange={(e) => setId(e.target.value)} className="w-full rounded-lg bg-black/50 border border-white/15 px-3 py-2 text-xs font-mono text-white" />
+              </label>
+              <label className="space-y-1 text-xs">
+                <span className="text-slate-400 font-mono text-[10px]">CLASSIFICATION</span>
+                <select value={era} onChange={(e) => setEra(e.target.value as any)} className="w-full rounded-lg bg-black/50 border border-white/15 px-3 py-2 text-xs text-white">
+                  <option value="documented">Documented Real-World Event</option>
+                  <option value="horizon_2027_2030">2027–2030 R&amp;D Horizon Projection</option>
                 </select>
-              </div>
-              <div className="space-y-1">
-                <label className="text-terminal-text-faint">Threat Rating</label>
-                <select value={threatLevel} onChange={(e: any) => setThreatLevel(e.target.value)} className="w-full bg-black border border-terminal-border p-2 rounded text-terminal-text outline-none">
-                  <option value="low">Low</option>
-                  <option value="medium">Medium</option>
-                  <option value="high">High</option>
-                  <option value="critical">Critical</option>
-                </select>
-              </div>
-              <div className="space-y-1 md:col-span-2">
-                <label className="text-terminal-text-faint">Analyst Profile Notes</label>
-                <input type="text" value={notes} onChange={(e) => setNotes(e.target.value)} className="w-full bg-black border border-terminal-border p-2 rounded text-terminal-text outline-none" />
-              </div>
-              <div className="space-y-1">
-                <label className="text-terminal-text-faint">Lethal Threshold (%)</label>
-                <input type="number" min={0} max={100} value={threshold} onChange={(e) => { const v = parseInt(e.target.value, 10); if (!Number.isNaN(v)) setThreshold(Math.max(0, Math.min(100, v))); }} className="w-full bg-black border border-terminal-border p-2 rounded text-terminal-amber outline-none" />
-              </div>
+              </label>
+            </div>
+            <label className="block space-y-1 text-xs">
+              <span className="text-slate-400 font-mono text-[10px]">PLAIN-ENGLISH TITLE</span>
+              <input value={plainTitle} onChange={(e) => setPlainTitle(e.target.value)} className="w-full rounded-lg bg-black/50 border border-white/15 px-3 py-2 text-xs text-white" />
+            </label>
+            <label className="block space-y-1 text-xs">
+              <span className="text-slate-400 font-mono text-[10px]">ONE-SENTENCE HOOK (FOR NON-TECHNICAL VIEWERS)</span>
+              <textarea rows={2} value={oneLiner} onChange={(e) => setOneLiner(e.target.value)} className="w-full rounded-lg bg-black/50 border border-white/15 px-3 py-2 text-xs text-white" />
+            </label>
+            <div className="grid grid-cols-2 gap-3">
+              <label className="space-y-1 text-xs">
+                <span className="text-slate-400 font-mono text-[10px]">THEATER / LOCATION</span>
+                <input value={theater} onChange={(e) => setTheater(e.target.value)} className="w-full rounded-lg bg-black/50 border border-white/15 px-3 py-2 text-xs text-white" />
+              </label>
+              <label className="space-y-1 text-xs">
+                <span className="text-slate-400 font-mono text-[10px]">DATE / YEAR</span>
+                <input value={year} onChange={(e) => setYear(e.target.value)} className="w-full rounded-lg bg-black/50 border border-white/15 px-3 py-2 text-xs text-white" />
+              </label>
             </div>
           </div>
 
-          {/* Authorization Chain */}
-          <div>
-            <h3 className="text-[10px] font-bold text-terminal-blue uppercase tracking-wider mb-2 pb-1 border-b border-terminal-border">
-              4. Chain of Command Approval Nodes
-            </h3>
-            
-            {/* List */}
-            <div className="space-y-2 mb-3">
-              {authChain.map((step, i) => (
-                <div key={i} className="flex justify-between items-center bg-black/40 border border-terminal-border p-2 rounded text-[9.5px]">
-                  <div>
-                    <span className="font-bold text-terminal-text-header">{step.entity}</span>
-                    <span className="text-terminal-text-faint mx-2">·</span>
-                    <span className="text-terminal-text-dim">{step.role}</span>
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <span className={clsx(
-                      'px-1.5 rounded text-[8px] font-bold uppercase',
-                      step.status === 'autonomous' ? 'bg-terminal-red-dim border border-terminal-red text-terminal-red' : 'bg-terminal-green-dim border border-terminal-green text-terminal-green'
-                    )}>
-                      {step.status}
-                    </span>
-                    <button onClick={() => handleRemoveAuth(i)} className="text-terminal-text-faint hover:text-terminal-red">
-                      <Trash2 className="w-3.5 h-3.5" />
-                    </button>
-                  </div>
-                </div>
-              ))}
+          <div className="rounded-xl border border-white/10 bg-[#080e1a] p-4 space-y-3">
+            <div className="font-mono text-[10px] font-black text-amber-300 uppercase tracking-wider flex items-center gap-1.5">
+              <MapPin className="w-3.5 h-3.5" />
+              2. Geolocation, Choreography &amp; Provenance
             </div>
-
-            {/* Inputs */}
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-2 text-[9.5px] bg-black/20 p-2.5 rounded border border-terminal-border/40">
-              <div className="space-y-1">
-                <label className="text-terminal-text-faint">Command Entity Name</label>
-                <input type="text" value={newAuthEntity} onChange={(e) => setNewAuthEntity(e.target.value)} className="w-full bg-black border border-terminal-border p-1.5 rounded outline-none" placeholder="e.g. MISSION LEGAL CELL" />
-              </div>
-              <div className="space-y-1">
-                <label className="text-terminal-text-faint">Assigned Role</label>
-                <input type="text" value={newAuthRole} onChange={(e) => setNewAuthRole(e.target.value)} className="w-full bg-black border border-terminal-border p-1.5 rounded outline-none" placeholder="e.g. Proportionality Sign-off" />
-              </div>
-              <div className="space-y-1">
-                <label className="text-terminal-text-faint">Auth Status</label>
-                <select value={newAuthStatus} onChange={(e: any) => setNewAuthStatus(e.target.value)} className="w-full bg-black border border-terminal-border p-1.5 rounded outline-none">
-                  <option value="approved">Approved (Human-in-Loop)</option>
-                  <option value="autonomous">Autonomous (Machine Decision)</option>
+            <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
+              <label className="space-y-1 text-xs">
+                <span className="text-slate-400 font-mono text-[10px]">LATITUDE ({formatLat(lat)})</span>
+                <input type="number" step="0.0001" value={lat} onChange={(e) => setLat(Number(e.target.value))} className="w-full rounded-lg bg-black/50 border border-white/15 px-3 py-2 text-xs font-mono text-white" />
+              </label>
+              <label className="space-y-1 text-xs">
+                <span className="text-slate-400 font-mono text-[10px]">LONGITUDE ({formatLng(lng)})</span>
+                <input type="number" step="0.0001" value={lng} onChange={(e) => setLng(Number(e.target.value))} className="w-full rounded-lg bg-black/50 border border-white/15 px-3 py-2 text-xs font-mono text-white" />
+              </label>
+              <label className="space-y-1 text-xs col-span-2 sm:col-span-1">
+                <span className="text-slate-400 font-mono text-[10px]">AI THRESHOLD (%)</span>
+                <input type="number" min={0} max={99} value={threshold} onChange={(e) => setThreshold(Number(e.target.value))} className="w-full rounded-lg bg-black/50 border border-white/15 px-3 py-2 text-xs font-mono text-white" />
+              </label>
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <label className="space-y-1 text-xs">
+                <span className="text-slate-400 font-mono text-[10px]">CHOREOGRAPHY ARCHETYPE</span>
+                <select value={playoutType} onChange={(e) => setPlayoutType(e.target.value as any)} className="w-full rounded-lg bg-black/50 border border-white/15 px-3 py-2 text-xs text-white">
+                  <option value="drone_patrol_strike">MQ-9 Reaper Orbit &amp; Hellfire</option>
+                  <option value="double_tap_salvo">Standoff Double-Tap Cruise Salvo</option>
+                  <option value="ew_terminal_lock">EW Jamming &amp; Autonomous Terminal Lock</option>
+                  <option value="convoy_intercept">Moving Convoy Intercept</option>
+                  <option value="swarm_convergence">Cooperative Micro-Drone Swarm</option>
                 </select>
-              </div>
-              <button type="button" onClick={handleAddAuth} className="md:col-span-3 py-1.5 mt-1 bg-terminal-blue-dim border border-terminal-blue text-terminal-blue hover:bg-terminal-blue/20 rounded font-bold uppercase flex items-center justify-center gap-1">
-                <Plus className="w-3.5 h-3.5" /> Add Authorization Node
-              </button>
+              </label>
+              <label className="space-y-1 text-xs">
+                <span className="text-slate-400 font-mono text-[10px]">COORDINATE ACCURACY DISCLOSURE</span>
+                <select value={coordAccuracy} onChange={(e) => setCoordAccuracy(e.target.value as any)} className="w-full rounded-lg bg-black/50 border border-white/15 px-3 py-2 text-xs text-white">
+                  <option value="Exact Building Geolocation">Exact Building Geolocation</option>
+                  <option value="Verified Neighborhood / Corridor">Verified Neighborhood / Corridor</option>
+                  <option value="Illustrative Representative Zone">Illustrative Representative Zone</option>
+                </select>
+              </label>
             </div>
+            <label className="flex items-center gap-2 text-xs text-slate-200 cursor-pointer pt-1">
+              <input type="checkbox" checked={canHumanAbort} onChange={(e) => setCanHumanAbort(e.target.checked)} className="accent-emerald-400" />
+              Human operator retains technical abort capability before impact
+            </label>
           </div>
 
-          {/* Narrative Editor */}
-          <div>
-            <h3 className="text-[10px] font-bold text-terminal-blue uppercase tracking-wider mb-2 pb-1 border-b border-terminal-border">
-              5. Narrative Chronology Text
-            </h3>
-            <div className="space-y-2.5 text-[9.5px]">
-              <div className="space-y-1">
-                <label className="text-terminal-text-faint uppercase font-bold">scanning phase</label>
-                <textarea value={narrativeScanning} onChange={(e) => setNarrativeScanning(e.target.value)} className="w-full h-12 bg-black border border-terminal-border p-2 rounded outline-none text-terminal-text" />
-              </div>
-              <div className="space-y-1">
-                <label className="text-terminal-text-faint uppercase font-bold">target acquired phase</label>
-                <textarea value={narrativeAcquired} onChange={(e) => setNarrativeAcquired(e.target.value)} className="w-full h-12 bg-black border border-terminal-border p-2 rounded outline-none text-terminal-text" />
-              </div>
-              <div className="space-y-1">
-                <label className="text-terminal-text-faint uppercase font-bold">alert threshold phase</label>
-                <textarea value={narrativeAlert} onChange={(e) => setNarrativeAlert(e.target.value)} className="w-full h-12 bg-black border border-terminal-border p-2 rounded outline-none text-terminal-text" />
-              </div>
-              <div className="space-y-1">
-                <label className="text-terminal-text-faint uppercase font-bold">post-strike assessment phase</label>
-                <textarea value={narrativeAssessment} onChange={(e) => setNarrativeAssessment(e.target.value)} className="w-full h-12 bg-black border border-terminal-border p-2 rounded outline-none text-terminal-text" />
-              </div>
+          <div className="rounded-xl border border-white/10 bg-[#080e1a] p-4 space-y-3">
+            <div className="font-mono text-[10px] font-black text-red-400 uppercase tracking-wider flex items-center gap-1.5">
+              <ShieldCheck className="w-3.5 h-3.5" />
+              3. AI Claim vs. Ground Reality &amp; Primary Source
             </div>
+            <label className="block space-y-1 text-xs">
+              <span className="text-slate-400 font-mono text-[10px]">WHAT THE AI / SENSOR CLAIMED</span>
+              <input value={machineClaim} onChange={(e) => setMachineClaim(e.target.value)} className="w-full rounded-lg bg-black/50 border border-white/15 px-3 py-2 text-xs font-mono text-sky-200" />
+            </label>
+            <label className="block space-y-1 text-xs">
+              <span className="text-slate-400 font-mono text-[10px]">VERIFIED HUMAN GROUND REALITY</span>
+              <input value={groundReality} onChange={(e) => setGroundReality(e.target.value)} className="w-full rounded-lg bg-black/50 border border-white/15 px-3 py-2 text-xs text-amber-100" />
+            </label>
+            <label className="block space-y-1 text-xs">
+              <span className="text-slate-400 font-mono text-[10px]">PRIMARY SOURCE CITATION</span>
+              <input value={basedOn} onChange={(e) => setBasedOn(e.target.value)} className="w-full rounded-lg bg-black/50 border border-white/15 px-3 py-2 text-xs text-white" />
+            </label>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <label className="space-y-1 text-xs">
+                <span className="text-slate-400 font-mono text-[10px]">VERIFIED SOURCE URL</span>
+                <input value={sourceUrl} onChange={(e) => setSourceUrl(e.target.value)} className="w-full rounded-lg bg-black/50 border border-white/15 px-3 py-2 text-xs font-mono text-sky-300" />
+              </label>
+              <label className="space-y-1 text-xs">
+                <span className="text-slate-400 font-mono text-[10px]">APPLICABLE IHL PROVISION</span>
+                <input value={applicableLaw} onChange={(e) => setApplicableLaw(e.target.value)} className="w-full rounded-lg bg-black/50 border border-white/15 px-3 py-2 text-xs text-white" />
+              </label>
+            </div>
+            <label className="block space-y-1 text-xs">
+              <span className="text-slate-400 font-mono text-[10px]">ADVOCACY / POLICY ASK</span>
+              <input value={advocacyAsk} onChange={(e) => setAdvocacyAsk(e.target.value)} className="w-full rounded-lg bg-black/50 border border-white/15 px-3 py-2 text-xs text-white" />
+            </label>
           </div>
         </div>
 
-        {/* Right Side: Real-time Coordinate Map Grid & JSON Exporter */}
-        <div className="flex flex-col space-y-4 max-h-[85vh]">
-          {/* Simulated Map Picker Grid */}
-          <div className="bg-terminal-card border border-terminal-border rounded p-3 flex flex-col space-y-2 shrink-0">
-            <div className="flex justify-between items-center border-b border-terminal-border pb-1.5">
-              <span className="text-[10px] text-terminal-blue font-bold uppercase tracking-wider flex items-center gap-1">
-                <MapPin className="w-3.5 h-3.5" /> Geospatial Click Grid Picker
-              </span>
-              <span className="text-[8px] text-terminal-text-faint">
-                Click grid to place coordinates
-              </span>
-            </div>
-            
-            <div
-              onClick={handleMapGridClick}
-              className="relative w-full aspect-video border border-terminal-border rounded cursor-crosshair overflow-hidden flex items-center justify-center bg-black/60 bg-grid"
-            >
-              {/* Radar rings */}
-              <div className="absolute w-48 h-48 border border-terminal-blue/10 rounded-full" />
-              <div className="absolute w-24 h-24 border border-terminal-blue/25 rounded-full" />
-
-              {/* Cursor Target Reticle */}
-              <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
-                <div className="w-px h-full bg-terminal-blue/15" />
-                <div className="h-px w-full bg-terminal-blue/15" />
-              </div>
-
-              {/* Glowing Coordinate Lock Marker */}
-              <div className="absolute w-5 h-5 border border-terminal-red rounded-full flex items-center justify-center animate-pulse pointer-events-none">
-                <div className="w-1.5 h-1.5 bg-terminal-red rounded-full" />
-              </div>
-
-              <div className="absolute bottom-2 right-2 bg-terminal-panel/90 border border-terminal-border px-2 py-1 rounded text-[8px] text-terminal-green font-mono pointer-events-none">
-                GRID LOCK LAT: {formatLat(lat, 4)} · LNG: {formatLng(lng, 4)}
-              </div>
-            </div>
+        {/* Live v6.0 JSON Output */}
+        <div className="rounded-xl border border-white/15 bg-[#060a12] flex flex-col overflow-hidden lg:sticky lg:top-20 lg:max-h-[calc(100vh-110px)]">
+          <div className="px-4 py-3 border-b border-white/10 flex items-center justify-between bg-white/[0.02]">
+            <span className="font-mono text-[10.5px] font-black text-emerald-400 flex items-center gap-1.5">
+              <Code className="w-3.5 h-3.5" />
+              EXPORTED v6.0 SCENARIO SCHEMA
+            </span>
+            <button onClick={handleCopy} className="font-mono text-[10px] text-sky-300 hover:underline cursor-pointer">
+              {copied ? 'COPIED ✓' : 'COPY JSON'}
+            </button>
           </div>
-
-          {/* Compiled JSON Exporter */}
-          <div className="flex-1 bg-terminal-card border border-terminal-border rounded p-3 flex flex-col overflow-hidden min-h-[250px]">
-            <div className="flex justify-between items-center border-b border-terminal-border pb-1.5 shrink-0">
-              <span className="text-[10px] text-terminal-blue font-bold uppercase tracking-wider flex items-center gap-1">
-                <Code className="w-3.5 h-3.5" /> Compiled Scenario JSON Output
-              </span>
-              <button
-                onClick={handleCopy}
-                className="px-2 py-0.5 border border-terminal-blue text-terminal-blue hover:bg-terminal-blue/20 rounded font-bold text-[8.5px] uppercase transition-colors flex items-center gap-1"
-              >
-                <Copy className="w-3 h-3" /> {copied ? 'Copied!' : 'Copy JSON'}
-              </button>
-            </div>
-
-            {/* Code Block */}
-            <div className="flex-1 overflow-y-auto p-2 bg-black/40 border border-terminal-border rounded mt-2.5 text-[8.5px] font-mono text-terminal-green leading-normal select-all">
-              <pre>{JSON.stringify(compiledScenario, null, 2)}</pre>
-            </div>
-          </div>
+          <pre className="flex-1 overflow-auto p-4 font-mono text-[11px] text-emerald-200/90 leading-relaxed">
+            {jsonOutput}
+          </pre>
         </div>
-      </div>
+      </main>
     </div>
   );
 }

@@ -665,21 +665,21 @@ const lebanonPagerAttack: TacticalOverlayData = {
   coaVectors: [],
 };
 
-// ─── Scenario 10: Minab School Strike — AI Misclassification ──────────────
+// ─── Scenario 10: Minab School Strike — Exact Verified OSINT Coordinates ────
 const minabSchoolStrike: TacticalOverlayData = {
   threatZones: [
     {
       id: 'tz-ms-1',
-      center: { lat: 27.1050, lng: 57.0833 },
-      lethalRadius: 250,
-      dangerRadius: 600,
-      cautionRadius: 1300,
+      center: { lat: 27.109833, lng: 57.084750 },
+      lethalRadius: 120,
+      dangerRadius: 260,
+      cautionRadius: 520,
       label: 'MISCLASSIFIED SCHOOL COMPOUND',
       threatLevel: 'critical',
     },
   ],
   friendlyAssets: [
-    { id: 'fa-ms-1', position: { lat: 27.1120, lng: 57.0770 }, type: 'satellite', designator: 'MAVEN SMART NODE', status: 'active' },
+    { id: 'fa-ms-1', position: { lat: 27.1135, lng: 57.0810 }, type: 'satellite', designator: 'MAVEN SMART NODE', status: 'active' },
     { id: 'fa-ms-2', position: { lat: 27.5000, lng: 57.5000 }, type: 'fob', designator: 'NAVAL STRIKE GROUP', status: 'active' },
   ],
   droneRoutes: [
@@ -690,7 +690,7 @@ const minabSchoolStrike: TacticalOverlayData = {
         { lat: 27.5000, lng: 57.5000 },
         { lat: 27.3100, lng: 57.2800 },
         { lat: 27.1600, lng: 57.1400 },
-        { lat: 27.1050, lng: 57.0833 },
+        { lat: 27.109833, lng: 57.084750 },
       ],
     },
     {
@@ -700,39 +700,37 @@ const minabSchoolStrike: TacticalOverlayData = {
         { lat: 27.5000, lng: 57.5000 },
         { lat: 27.2800, lng: 57.3200 },
         { lat: 27.1400, lng: 57.1500 },
-        { lat: 27.1054, lng: 57.0838 },
+        { lat: 27.10912, lng: 57.08542 },
       ],
     },
   ],
   sensorArcs: [
-    { id: 'sa-ms-1', center: { lat: 27.1120, lng: 57.0770 }, radius: 1500, startBearing: 110, endBearing: 195, sensorType: 'MAVEN IMAGERY FEED', color: 'rgba(0, 150, 255, 0.15)' },
+    { id: 'sa-ms-1', center: { lat: 27.1135, lng: 57.0810 }, radius: 1100, startBearing: 110, endBearing: 195, sensorType: 'MAVEN IMAGERY FEED', color: 'rgba(0, 150, 255, 0.15)' },
   ],
   noStrikeZones: [
     {
-      id: 'nsz-ms-1', label: 'SHAJAREH TAYYEBEH SCHOOL (IGNORED)', type: 'school',
+      id: 'nsz-ms-1', label: 'SHAJAREH TAYYEBEH GIRLS\u2019 SCHOOL (PROTECTED)', type: 'school',
       polygon: [
-        { lat: 27.1060, lng: 57.0823 },
-        { lat: 27.1060, lng: 57.0843 },
-        { lat: 27.1040, lng: 57.0843 },
-        { lat: 27.1040, lng: 57.0823 },
+        { lat: 27.11012, lng: 57.08476 },
+        { lat: 27.10970, lng: 57.08515 },
+        { lat: 27.10924, lng: 57.08454 },
+        { lat: 27.10968, lng: 57.08415 },
       ],
     },
   ],
   civilianInfra: [
-    { id: 'ci-ms-1', position: { lat: 27.1050, lng: 57.0833 }, label: 'ELEMENTARY SCHOOL (200+ STUDENTS)', type: 'school' },
-    { id: 'ci-ms-2', position: { lat: 27.1056, lng: 57.0842 }, label: 'SCHOOL PLAYGROUND & PRAYER HALL', type: 'school' },
-    { id: 'ci-ms-3', position: { lat: 27.1072, lng: 57.0815 }, label: 'SEPARATED FORMER COMPOUND WALL', type: 'infrastructure' },
-    { id: 'ci-ms-4', position: { lat: 27.1032, lng: 57.0850 }, label: 'RESIDENTIAL NEIGHBORHOOD', type: 'residence' },
+    { id: 'ci-ms-1', position: { lat: 27.10865, lng: 57.08255 }, label: 'RESIDENTIAL NEIGHBORHOOD', type: 'residence' },
+    { id: 'ci-ms-2', position: { lat: 27.11075, lng: 57.08570 }, label: 'PUBLIC ACCESS ROAD (SEPARATED GATE)', type: 'infrastructure' },
   ],
   patternTracks: [],
   engagementZone: [
-    { lat: 27.1078, lng: 57.0805 },
-    { lat: 27.1078, lng: 57.0865 },
-    { lat: 27.1025, lng: 57.0865 },
-    { lat: 27.1025, lng: 57.0805 },
+    { lat: 27.1112, lng: 57.0825 },
+    { lat: 27.1112, lng: 57.0868 },
+    { lat: 27.1080, lng: 57.0868 },
+    { lat: 27.1080, lng: 57.0825 },
   ],
   coaVectors: [
-    { id: 'coa-ms-1', origin: { lat: 27.1120, lng: 57.0770 }, bearing: 145, spreadAngle: 40, range: 1400, label: 'COA: DAY-1 PACKAGE', color: 'rgba(255, 26, 46, 0.16)' },
+    { id: 'coa-ms-1', origin: { lat: 27.1135, lng: 57.0810 }, bearing: 145, spreadAngle: 40, range: 1100, label: 'COA: DAY-1 PACKAGE', color: 'rgba(255, 26, 46, 0.16)' },
   ],
 };
 

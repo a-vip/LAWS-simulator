@@ -5,6 +5,18 @@ import { X, ChevronDown, ChevronRight, Terminal } from 'lucide-react';
 // Kept in-code — update this array with each git push to keep the changelog current
 export const LAWS_CHANGELOG = [
   {
+    version: 'v6.0.0',
+    date: '2026-11-29',
+    title: 'UN General Assembly & Forensic Edition · Exact OSINT Building Alignment · EO/IR Split Pod · 163-vs-5 Treaty Simulator',
+    isMajor: true,
+    bullets: [
+      'Readable Pacing, Hands-Free Auto Demo & Back/Forward Scrubbing: slowed default 1× pacing (6.5s–8.5s per step), added GUIDED vs AUTO DEMO toggle (zero confirmation clicks), Prev/Next step arrows, clickable 11-stage timeline bar, and Presenter keyboard controls (←/→, Space, A, R, P).',
+      'Exact OSINT Building Overlays & Precision Models: aligned Minab Shajareh Tayyebeh Girls\u2019 Primary School directly to verified 27.109833°N, 57.084750°E Esri satellite roofs with visible painted playground court markings, 2018 concrete separating wall, SW naval barracks, and Prayer Hall; upgraded high-DPI weapon/vehicle silhouettes (MQ-9, F-16I, Tomahawk, AGM-114 Hellfire, Hilux pickups, evacuation van) and distinct child/adult demographic figures with exact ages and counts.',
+      'Editorial Documentary Thumbnails & Typography: added dignified 16:9 documentary thumbnails across all 17 scenarios (including Minab\u2019s schoolbags, Kabul\u2019s Corolla & water jugs, Al-Radah convoy, Beirut market pager) and separated clean editorial sans typography (Inter) for human truth from monospace telemetry for machine claims.',
+      'Tier 1–3 UN Diplomatic Breakthroughs: draggable AI-Sensor vs. Ground-Reality EO/IR PiP slider, Epistemological Evidence & Scale Ledger, interactive 5-actor "Who Goes to Court?" Accountability Vacuum visualizer, 193-state "163 vs. 5" CCW Consensus vs. Ottawa/Oslo Treaty Simulator, 2026 Autonomy Ratchet (Manual RF vs. Fiber-Optic vs. Edge-AI vs. Swarm), 12 pre-baked verified diplomatic capital OSM datasets for Deploy Here, URL deep-linking, UN 4-language switcher (EN/FR/ES/AR-RTL), and Open Forensic Scenario Studio (/build).',
+    ],
+  },
+  {
     version: 'v5.0.0',
     date: '2026-11-28',
     title: 'UN-Grade Forensic Cinema Redesign · Authentic Military Choreography · Full Mobile Support',

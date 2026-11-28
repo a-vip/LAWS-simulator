@@ -2,6 +2,7 @@
 import { useEffect, useRef, useState, useCallback } from 'react';
 import { useSimulationStore } from '@/store/simulation';
 import { offsetLatLng } from '@/lib/tacticalData';
+import { CAPITAL_PRESETS, type CapitalPreset } from '@/lib/engine/capitalPois';
 import { IHLPolicyModal } from '@/components/IHLPolicyModal';
 import {
   MapPin,
@@ -16,27 +17,13 @@ import {
   Crosshair,
   Loader2,
   Cpu,
+  Link2,
 } from 'lucide-react';
 import clsx from 'clsx';
 
-interface CityPreset {
-  id: string;
-  name: string;
-  country: string;
-  lat: number;
-  lng: number;
-  popDensityKm2: number;
-  note: string;
-}
+type CityPreset = Omit<CapitalPreset, 'pois'> & { pois?: CapitalPreset['pois'] };
 
-const PRESET_CITIES: CityPreset[] = [
-  { id: 'geneva', name: 'Geneva (UN CCW)', country: 'Switzerland', lat: 46.2266, lng: 6.1404, popDensityKm2: 12800, note: 'Palais des Nations — Home of UN LAWS negotiations' },
-  { id: 'dc', name: 'Washington, D.C.', country: 'United States', lat: 38.8977, lng: -77.0365, popDensityKm2: 4400, note: 'Capitol & White House metropolitan corridor' },
-  { id: 'london', name: 'Central London', country: 'United Kingdom', lat: 51.5007, lng: -0.1246, popDensityKm2: 11200, note: 'Westminster & South Bank urban core' },
-  { id: 'brussels', name: 'Brussels (EU HQ)', country: 'Belgium', lat: 50.8437, lng: 4.3822, popDensityKm2: 7500, note: 'European Quarter & Schuman district' },
-  { id: 'delhi', name: 'New Delhi', country: 'India', lat: 28.6139, lng: 77.209, popDensityKm2: 11300, note: 'Connaught Place & central administrative belt' },
-  { id: 'tokyo', name: 'Tokyo (Shibuya)', country: 'Japan', lat: 35.6595, lng: 139.7004, popDensityKm2: 15200, note: 'High-density commercial & residential core' },
-];
+const PRESET_CITIES: CityPreset[] = CAPITAL_PRESETS;
 
 type WarfareModelId = 'habsora' | 'lavender' | 'swarm_rf';
 
@@ -137,31 +124,50 @@ export function LocalDeployModule() {
   const mapRef = useRef<any>(null);
   const [mapReady, setMapReady] = useState(false);
 
-  const [selectedCity, setSelectedCity] = useState<CityPreset>(PRESET_CITIES[0]);
-  const [modelId, setModelId] = useState<WarfareModelId>('habsora');
+  const [selectedCity, setSelectedCity] = useState<CityPreset>(() => {
+    if (typeof window !== 'undefined') {
+      const dep = new URLSearchParams(window.location.search).get('deploy')?.toLowerCase();
+      const hit = PRESET_CITIES.find((c) => c.id === dep);
+      if (hit) return hit;
+    }
+    return PRESET_CITIES[0];
+  });
+  const [modelId, setModelId] = useState<WarfareModelId>(() => {
+    if (typeof window !== 'undefined') {
+      const doc = new URLSearchParams(window.location.search).get('doctrine');
+      if (doc === 'habsora' || doc === 'lavender' || doc === 'swarm_rf') return doc;
+    }
+    return 'habsora';
+  });
   const [searchQuery, setSearchQuery] = useState('');
   const [searching, setSearching] = useState(false);
   const [searchError, setSearchError] = useState<string | null>(null);
   const [pois, setPois] = useState<LocalPOI[]>(() =>
-    generateFallbackPOIs(PRESET_CITIES[0].lat, PRESET_CITIES[0].lng, PRESET_CITIES[0].name)
+    PRESET_CITIES[0].pois ?? generateFallbackPOIs(PRESET_CITIES[0].lat, PRESET_CITIES[0].lng, PRESET_CITIES[0].name)
   );
-  const [poiSource, setPoiSource] = useState<'osm' | 'estimated'>('estimated');
+  const [poiSource, setPoiSource] = useState<'verified_osm' | 'osm' | 'estimated'>('verified_osm');
   const [loadingPois, setLoadingPois] = useState(false);
   const [copied, setCopied] = useState(false);
+  const [linkCopied, setLinkCopied] = useState(false);
   const [showTreaty, setShowTreaty] = useState(false);
 
   const activeModel = WARFARE_MODELS.find((m) => m.id === modelId) ?? WARFARE_MODELS[0];
 
-  // Fetch real local schools, hospitals & places of worship via OpenStreetMap Overpass API
-  const fetchLocalPOIs = useCallback(async (lat: number, lng: number, cityName: string) => {
-    // Instantly seed realistic markers so users never see 0 / 0 / 0 while Overpass queries
-    setPois(generateFallbackPOIs(lat, lng, cityName));
+  // Use pre-baked verified OSM landmarks for diplomatic capitals (ZERO Overpass 502s!); only hit Overpass for custom user cities
+  const fetchLocalPOIs = useCallback(async (city: CityPreset) => {
+    if (city.pois && city.pois.length > 0) {
+      setPois(city.pois);
+      setPoiSource('verified_osm');
+      setLoadingPois(false);
+      return;
+    }
+    setPois(generateFallbackPOIs(city.lat, city.lng, city.name));
     setPoiSource('estimated');
     setLoadingPois(true);
     try {
       const controller = new AbortController();
       const timeout = setTimeout(() => controller.abort(), 5500);
-      const q = `[out:json][timeout:5];(node["amenity"~"school|hospital|clinic|place_of_worship"](around:2200,${lat},${lng});way["amenity"~"school|hospital|clinic|place_of_worship"](around:2200,${lat},${lng}););out center 45;`;
+      const q = `[out:json][timeout:5];(node["amenity"~"school|hospital|clinic|place_of_worship"](around:2200,${city.lat},${city.lng});way["amenity"~"school|hospital|clinic|place_of_worship"](around:2200,${city.lat},${city.lng}););out center 45;`;
       const res = await fetch('https://overpass-api.de/api/interpreter', {
         method: 'POST',
         body: `data=${encodeURIComponent(q)}`,
@@ -189,13 +195,9 @@ export function LocalDeployModule() {
       if (parsed.length >= 4) {
         setPois(parsed.slice(0, 40));
         setPoiSource('osm');
-      } else {
-        setPois(generateFallbackPOIs(lat, lng, cityName));
-        setPoiSource('estimated');
       }
     } catch {
-      setPois(generateFallbackPOIs(lat, lng, cityName));
-      setPoiSource('estimated');
+      // Keep fallback seamlessly
     } finally {
       setLoadingPois(false);
     }
@@ -266,7 +268,7 @@ export function LocalDeployModule() {
               id: 'sat-layer',
               type: 'raster',
               source: 'sat',
-              paint: { 'raster-brightness-max': 0.65, 'raster-contrast': 0.3, 'raster-saturation': -0.25 },
+              paint: { 'raster-brightness-max': 0.92, 'raster-contrast': 0.14, 'raster-saturation': -0.08 },
             },
           ],
         },
@@ -357,7 +359,7 @@ export function LocalDeployModule() {
 
   // Re-fetch POIs when city changes
   useEffect(() => {
-    fetchLocalPOIs(selectedCity.lat, selectedCity.lng, selectedCity.name);
+    fetchLocalPOIs(selectedCity);
   }, [selectedCity, fetchLocalPOIs]);
 
   // Sync city + model + POIs onto MapLibre
@@ -446,8 +448,19 @@ Explore the simulation: https://sim.sovdash.com | https://stopkillerrobots.org`;
     });
   };
 
+  const handleCopyCityLink = () => {
+    if (typeof window === 'undefined') return;
+    const u = new URL(window.location.href);
+    u.searchParams.set('deploy', selectedCity.id);
+    u.searchParams.set('doctrine', modelId);
+    navigator.clipboard?.writeText(u.toString()).then(() => {
+      setLinkCopied(true);
+      setTimeout(() => setLinkCopied(false), 2400);
+    });
+  };
+
   return (
-    <div className="w-full h-full flex flex-col bg-terminal-bg font-mono overflow-hidden">
+    <div className="w-full h-full flex flex-col bg-terminal-bg font-sans overflow-hidden">
       {showTreaty && (
         <IHLPolicyModal
           onClose={() => setShowTreaty(false)}
@@ -466,7 +479,14 @@ Explore the simulation: https://sim.sovdash.com | https://stopkillerrobots.org`;
             What happens if documented AI targeting doctrines run over <span className="text-terminal-amber">{selectedCity.name}</span>?
           </div>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-1.5 font-mono">
+          <button
+            onClick={handleCopyCityLink}
+            className="px-2.5 py-1.5 rounded border border-white/20 bg-white/5 text-slate-200 hover:bg-white/10 text-[9px] font-bold flex items-center gap-1 cursor-pointer"
+          >
+            {linkCopied ? <Check className="w-3 h-3 text-terminal-green" /> : <Link2 className="w-3 h-3" />}
+            {linkCopied ? 'LINK COPIED' : 'SHARE LINK'}
+          </button>
           <button
             onClick={handleCopyBrief}
             className="px-2.5 py-1.5 rounded border border-terminal-blue bg-terminal-blue-dim/25 text-terminal-blue hover:bg-terminal-blue-dim/45 text-[9px] font-black flex items-center gap-1.5 cursor-pointer"
@@ -617,8 +637,8 @@ Explore the simulation: https://sim.sovdash.com | https://stopkillerrobots.org`;
               </div>
             </div>
 
-            <div className="text-[7.5px] text-terminal-text-faint italic">
-              Source: {poiSource === 'osm' ? 'Live OpenStreetMap Overpass POI query' : 'Urban density fallback estimate'} · {activeModel.source}
+            <div className="text-[8.5px] text-slate-400">
+              Source: {poiSource === 'verified_osm' ? 'Verified OpenStreetMap Diplomatic Capital Dataset' : poiSource === 'osm' ? 'Live OpenStreetMap Overpass POI query' : 'Urban density fallback estimate'} · {activeModel.source}
             </div>
           </div>
         </aside>

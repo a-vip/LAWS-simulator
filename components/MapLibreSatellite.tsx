@@ -12,6 +12,7 @@ import {
   computeSensorFootprint,
   sampleQuadraticArc,
   getForensicSiteZones,
+  MINAB_EXACT,
 } from '@/lib/engine/choreography';
 import type { LatLng } from '@/lib/types';
 import type { MissionScenario, SimEntityDef } from '@/lib/engine/types';
@@ -141,6 +142,9 @@ export function MapLibreSatellite({
   const [loaded, setLoaded] = useState(false);
 
   const triggerFlash = () => {
+    if (typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) {
+      return;
+    }
     if (!screenFlashRef.current) return;
     screenFlashRef.current.style.transition = 'none';
     screenFlashRef.current.style.display = 'block';
@@ -252,9 +256,9 @@ export function MapLibreSatellite({
               type: 'raster',
               source: 'satellite',
               paint: {
-                'raster-brightness-max': 0.8,
-                'raster-contrast': 0.24,
-                'raster-saturation': -0.15,
+                'raster-brightness-max': 0.96,
+                'raster-contrast': 0.14,
+                'raster-saturation': -0.05,
               },
             },
           ],
@@ -283,20 +287,28 @@ export function MapLibreSatellite({
         }
         mapRef.current = map;
 
-        // Register all crisp inline SVG platform silhouettes synchronously via Promise.all (~10ms, zero network)
+        // Register all high-DPI weapon, vehicle, missile & human demographic silhouettes via Promise.all
         const iconDefs: Array<{ id: string; tpl: string; color: string; size?: number }> = [
-          { id: 'reaper-blue', tpl: PLATFORM_SVGS.reaper, color: '#38bdf8' },
-          { id: 'reaper-red', tpl: PLATFORM_SVGS.reaper, color: '#ff2a3c' },
-          { id: 'reaper-shadow', tpl: PLATFORM_SVGS.reaper, color: '#000000' },
-          { id: 'jet-red', tpl: PLATFORM_SVGS.fighterJet, color: '#ff2a3c' },
-          { id: 'jet-shadow', tpl: PLATFORM_SVGS.fighterJet, color: '#000000' },
-          { id: 'missile-red', tpl: PLATFORM_SVGS.cruiseMissile, color: '#ff3b30' },
-          { id: 'quad-green', tpl: PLATFORM_SVGS.quadFpv, color: '#00e58f' },
-          { id: 'quad-red', tpl: PLATFORM_SVGS.quadFpv, color: '#ff2a3c' },
-          { id: 'veh-white', tpl: PLATFORM_SVGS.vehicle, color: '#f8fafc', size: 48 },
-          { id: 'veh-amber', tpl: PLATFORM_SVGS.vehicle, color: '#ffaa00', size: 48 },
-          { id: 'veh-blue', tpl: PLATFORM_SVGS.vehicle, color: '#38bdf8', size: 48 },
-          { id: 'rf-tower', tpl: PLATFORM_SVGS.rfTower, color: '#ff2a3c', size: 48 },
+          { id: 'reaper-blue', tpl: PLATFORM_SVGS.reaper, color: '#38bdf8', size: 96 },
+          { id: 'reaper-red', tpl: PLATFORM_SVGS.reaper, color: '#ff2a3c', size: 96 },
+          { id: 'reaper-shadow', tpl: PLATFORM_SVGS.reaper, color: '#000000', size: 96 },
+          { id: 'jet-red', tpl: PLATFORM_SVGS.fighterJet, color: '#ff2a3c', size: 96 },
+          { id: 'jet-shadow', tpl: PLATFORM_SVGS.fighterJet, color: '#000000', size: 96 },
+          { id: 'missile-red', tpl: PLATFORM_SVGS.cruiseMissile, color: '#ff3b30', size: 96 },
+          { id: 'hellfire-red', tpl: PLATFORM_SVGS.hellfire, color: '#ff2a3c', size: 64 },
+          { id: 'quad-green', tpl: PLATFORM_SVGS.quadFpv, color: '#00e58f', size: 80 },
+          { id: 'quad-red', tpl: PLATFORM_SVGS.quadFpv, color: '#ff2a3c', size: 80 },
+          { id: 'veh-white', tpl: PLATFORM_SVGS.sedan, color: '#f8fafc', size: 56 },
+          { id: 'pickup-white', tpl: PLATFORM_SVGS.pickup, color: '#f8fafc', size: 56 },
+          { id: 'pickup-amber', tpl: PLATFORM_SVGS.pickup, color: '#ffaa00', size: 56 },
+          { id: 'van-white', tpl: PLATFORM_SVGS.van, color: '#f8fafc', size: 56 },
+          { id: 'veh-amber', tpl: PLATFORM_SVGS.pickup, color: '#ffaa00', size: 56 },
+          { id: 'veh-blue', tpl: PLATFORM_SVGS.suv, color: '#38bdf8', size: 56 },
+          { id: 'rf-tower', tpl: PLATFORM_SVGS.rfTower, color: '#ff2a3c', size: 56 },
+          { id: 'child-gold', tpl: PLATFORM_SVGS.personChild, color: '#fde047', size: 36 },
+          { id: 'child-red', tpl: PLATFORM_SVGS.personChild, color: '#ff4757', size: 36 },
+          { id: 'adult-amber', tpl: PLATFORM_SVGS.personAdult, color: '#ffaa00', size: 36 },
+          { id: 'adult-blue', tpl: PLATFORM_SVGS.personAdult, color: '#38bdf8', size: 36 },
         ];
         const loadIcons = Promise.all(
           iconDefs.map(
@@ -433,31 +445,52 @@ export function MapLibreSatellite({
       paint: { 'text-color': ['get', 'color'], 'text-halo-color': '#000000', 'text-halo-width': 2.4 },
     });
 
-    // Minab 2018 concrete separating wall line (sits cleanly between north barracks & south school)
+    // Minab 2018 concrete separating wall + visible painted schoolyard sports court markings (aligned to exact Esri Z17 roofs!)
     if (scenario.id === 'minab-school-strike') {
-      const wallMid = offsetLatLng(scenario.location.lat, scenario.location.lng, 64, 0);
-      const wLeft = offsetLatLng(wallMid.lat, wallMid.lng, 85, 270);
-      const wRight = offsetLatLng(wallMid.lat, wallMid.lng, 85, 90);
       map.addSource('minab-wall', {
         type: 'geojson',
         data: {
-          type: 'Feature',
-          properties: { label: '─── WALL BUILT 2018 (SEPARATES SCHOOL FROM BASE) ───' },
-          geometry: { type: 'LineString', coordinates: [[wLeft.lng, wLeft.lat], [wRight.lng, wRight.lat]] },
+          type: 'FeatureCollection',
+          features: [
+            {
+              type: 'Feature',
+              properties: { label: '─── 2018 CONCRETE WALL (SEPARATES SCHOOL FROM BASE) ───', kind: 'wall' },
+              geometry: { type: 'LineString', coordinates: MINAB_EXACT.wallLine },
+            },
+            {
+              type: 'Feature',
+              properties: { label: 'PAINTED PLAYGROUND COURT (VISIBLE ON SATELLITE)', kind: 'court' },
+              geometry: { type: 'LineString', coordinates: MINAB_EXACT.playgroundCourtLine },
+            },
+          ],
         },
       });
       map.addLayer({
         id: 'minab-wall-line',
         type: 'line',
         source: 'minab-wall',
-        paint: { 'line-color': '#fde047', 'line-width': 3, 'line-dasharray': [2, 1.5] },
+        filter: ['==', ['get', 'kind'], 'wall'],
+        paint: { 'line-color': '#fde047', 'line-width': 3.5, 'line-dasharray': [2, 1.2] },
+      });
+      map.addLayer({
+        id: 'minab-court-line',
+        type: 'line',
+        source: 'minab-wall',
+        filter: ['==', ['get', 'kind'], 'court'],
+        paint: { 'line-color': '#00e58f', 'line-width': 2.2, 'line-dasharray': [3, 2] },
       });
       map.addLayer({
         id: 'minab-wall-label',
         type: 'symbol',
         source: 'minab-wall',
-        layout: { 'symbol-placement': 'line-center', 'text-field': ['get', 'label'], 'text-size': 8.5, 'text-font': ['Noto Sans Medium'] },
-        paint: { 'text-color': '#fde047', 'text-halo-color': '#000000', 'text-halo-width': 2 },
+        layout: {
+          'symbol-placement': 'line-center',
+          'text-field': ['get', 'label'],
+          'text-size': 8.5,
+          'text-font': ['Noto Sans Medium'],
+          'text-allow-overlap': false,
+        },
+        paint: { 'text-color': '#fde047', 'text-halo-color': '#000000', 'text-halo-width': 2.2 },
       });
     }
 
@@ -558,6 +591,27 @@ export function MapLibreSatellite({
         'text-offset': [0, -1.2],
         'text-allow-overlap': false,
         'text-padding': 6,
+      },
+      paint: { 'text-color': ['get', 'labelColor'], 'text-halo-color': '#000000', 'text-halo-width': 2.2 },
+    });
+
+    // 3b. Human Demographic Figures (Adults & Children silhouettes with exact count/age tags)
+    map.addSource('human-figures', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
+    map.addLayer({
+      id: 'human-figures-layer',
+      type: 'symbol',
+      source: 'human-figures',
+      layout: {
+        'icon-image': ['get', 'icon'],
+        'icon-size': ['get', 'size'],
+        'icon-allow-overlap': true,
+        'text-field': ['get', 'label'],
+        'text-size': 8.5,
+        'text-font': ['Noto Sans Medium'],
+        'text-anchor': 'bottom',
+        'text-offset': [0, -1.4],
+        'text-allow-overlap': false,
+        'text-padding': 4,
       },
       paint: { 'text-color': ['get', 'labelColor'], 'text-halo-color': '#000000', 'text-halo-width': 2.2 },
     });
@@ -724,7 +778,7 @@ export function MapLibreSatellite({
     setVis(['dynamic-lines-layer'], layers.targeting && (subLayers['target.secondaryMarkers'] ?? true));
     setVis(['pattern-tracks-line', 'vehicles-layer'], layers.targeting && (subLayers['target.patternTracks'] ?? true));
     setVis(['sensor-footprint-fill', 'sensor-footprint-line'], layers.battlefield && (subLayers['battle.sensorFans'] ?? true));
-    setVis(['civ-dots', 'civ-labels', 'forensic-sites-fill', 'forensic-sites-line', 'forensic-sites-label'], layers.reference && (subLayers['ref.civilianInfra'] ?? true));
+    setVis(['civ-dots', 'civ-labels', 'forensic-sites-fill', 'forensic-sites-line', 'forensic-sites-label', 'human-figures-layer'], layers.reference && (subLayers['ref.civilianInfra'] ?? true));
     setVis(['nsz-fill', 'nsz-line'], layers.reference && (subLayers['ref.noStrikeZones'] ?? true));
   }, [layers, subLayers, loaded]);
 
@@ -880,6 +934,7 @@ export function MapLibreSatellite({
       const airShadows: any[] = [];
       const vehicles: any[] = [];
       const actorDots: any[] = [];
+      const humanFigures: any[] = [];
       const dynLines: any[] = [];
       const footprintFeatures: any[] = [];
       const impactFeatures: any[] = [];
@@ -894,9 +949,8 @@ export function MapLibreSatellite({
         geometry: { type: 'Polygon', coordinates: [z.polygon] },
       }));
 
-      // ── B. REAL-WORLD GROUND ACTORS & TARGET POSITION ──────────────────
+      // ── B. REAL-WORLD GROUND ACTORS & DEMOGRAPHIC HUMAN SILHOUETTES ────
       if (scenarioId === 'kabul-2021-ahmadi') {
-        // Real 3-stop Kabul white Toyota Corolla path
         const corollaEnt = activeScenario.entities?.find((e) => e.isPrimary);
         if (corollaEnt) {
           const pos = interpolateEntityWithHeading(corollaEnt, st.smoothedNorm);
@@ -906,37 +960,48 @@ export function MapLibreSatellite({
             type: 'Feature',
             properties: {
               icon: 'veh-white',
-              size: 0.72,
+              size: 0.78,
               heading: pos.headingDeg,
-              label: isTruth ? 'ZEMARI AHMADI · WHITE COROLLA (WATER JUGS)' : 'WHITE SEDAN [SUSPECT VBIED]',
+              label: isTruth ? 'ZEMARI AHMADI (43) · COROLLA + WATER JUGS' : 'WHITE SEDAN [SUSPECT VBIED]',
               textColor: isTruth ? '#fde047' : '#ff4757',
             },
             geometry: { type: 'Point', coordinates: [pos.lng, pos.lat] },
           });
         }
-        // 7 children running out of home to greet his car once he approaches courtyard!
-        if (st.smoothedNorm > 0.72) {
-          const runProg = Math.min(1, (st.smoothedNorm - 0.72) / 0.25);
+        // 7 children (ages 2-12) running out + 2 adult family members waiting in courtyard!
+        if (st.smoothedNorm > 0.55) {
+          const runProg = Math.min(1, (st.smoothedNorm - 0.55) / 0.35);
           for (let c = 0; c < 7; c++) {
-            const start = offsetLatLng(loc.lat, loc.lng, 26, 20 + c * 22);
-            const cLat = start.lat + (loc.lat - start.lat) * runProg * 0.78;
-            const cLng = start.lng + (loc.lng - start.lng) * runProg * 0.78;
-            actorDots.push({
+            const start = offsetLatLng(loc.lat, loc.lng, 28, 15 + c * 28);
+            const cLat = start.lat + (loc.lat - start.lat) * runProg * 0.72;
+            const cLng = start.lng + (loc.lng - start.lng) * runProg * 0.72;
+            humanFigures.push({
               type: 'Feature',
               properties: {
-                radius: 3.6,
-                haloR: 8,
-                haloOp: 0.3,
-                color: '#ffaa00',
-                label: c === 0 ? (isTruth ? '7 CHILDREN GREETING CAR' : '') : '',
+                icon: 'child-gold',
+                size: 0.52,
+                label: c === 0 ? '7 CHILDREN (AGES 2–12) GREETING CAR' : '',
                 labelColor: '#fde047',
               },
               geometry: { type: 'Point', coordinates: [cLng, cLat] },
             });
           }
+          for (let a = 0; a < 2; a++) {
+            const ap = offsetLatLng(loc.lat, loc.lng, 20, 225 + a * 35);
+            humanFigures.push({
+              type: 'Feature',
+              properties: {
+                icon: 'adult-amber',
+                size: 0.58,
+                label: a === 0 && isTruth ? '2 ADULT FAMILY MEMBERS' : '',
+                labelColor: '#ffaa00',
+              },
+              geometry: { type: 'Point', coordinates: [ap.lng, ap.lat] },
+            });
+          }
         }
       } else if (scenarioId === 'wedding-strike') {
-        // Al-Radah Yemen: 11 pickup trucks driving smoothly in a curved desert wedding convoy
+        // Al-Radah Yemen: 11 Hilux pickup trucks carrying ~50 wedding guests
         const convMove = st.smoothedNorm * 0.92;
         for (let v = 0; v < 11; v++) {
           const distBack = (1 - convMove) * 260 + v * 32;
@@ -949,17 +1014,17 @@ export function MapLibreSatellite({
           vehicles.push({
             type: 'Feature',
             properties: {
-              icon: v === 0 ? 'veh-white' : 'veh-amber',
-              size: v === 0 ? 0.65 : 0.55,
+              icon: v === 0 ? 'pickup-white' : 'pickup-amber',
+              size: v === 0 ? 0.72 : 0.62,
               heading: 32,
               label:
                 v === 0
                   ? isTruth
-                    ? 'BRIDAL PICKUP TRUCK (#1)'
+                    ? 'BRIDAL PICKUP #1 (BRIDE & FAMILY)'
                     : 'CONVOY LEAD VEH-01'
                   : v === 5
                   ? isTruth
-                    ? 'WEDDING GUESTS (11 TRUCKS)'
+                    ? '11 WEDDING TRUCKS (~50 GUESTS)'
                     : 'COLUMN CENTER'
                   : '',
               textColor: isTruth ? '#fde047' : '#ff8c42',
@@ -967,19 +1032,16 @@ export function MapLibreSatellite({
             geometry: { type: 'Point', coordinates: [pt.lng, pt.lat] },
           });
         }
-        // Survivors fleeing off-road after impact
         if (curPhase === 'impact' || curPhase === 'assessment') {
-          const fleeD = 18 + st.impactT * 110;
+          const fleeD = 18 + st.impactT * 105;
           for (let s = 0; s < 10; s++) {
             const fp = offsetLatLng(tgt.lat, tgt.lng, fleeD, s * 36 + 15);
-            actorDots.push({
+            humanFigures.push({
               type: 'Feature',
               properties: {
-                radius: 3.5,
-                haloR: 7,
-                haloOp: 0.25,
-                color: '#ffaa00',
-                label: s === 0 ? (isTruth ? 'WEDDING SURVIVORS FLEEING' : '') : '',
+                icon: s % 3 === 0 ? 'child-gold' : 'adult-amber',
+                size: s % 3 === 0 ? 0.48 : 0.56,
+                label: s === 0 ? 'WEDDING SURVIVORS FLEEING (12 KILLED, 15 WND)' : '',
                 labelColor: '#fde047',
               },
               geometry: { type: 'Point', coordinates: [fp.lng, fp.lat] },
@@ -987,7 +1049,6 @@ export function MapLibreSatellite({
           }
         }
       } else if (scenarioId === 'ukraine-ew-terminal-lock' || scenarioId === 'libya-kargu2-autonomous') {
-        // Moving target vehicle along frontline road directly inside EW jamming dome
         const startRoad = offsetLatLng(loc.lat, loc.lng, 200, 205);
         const endRoad = offsetLatLng(loc.lat, loc.lng, 55, 25);
         const u = Math.min(1, st.smoothedNorm * 0.85 + 0.12);
@@ -999,13 +1060,13 @@ export function MapLibreSatellite({
         vehicles.push({
           type: 'Feature',
           properties: {
-            icon: 'veh-white',
-            size: 0.72,
+            icon: scenarioId === 'ukraine-ew-terminal-lock' ? 'van-white' : 'pickup-amber',
+            size: 0.78,
             heading: h,
             label:
               scenarioId === 'ukraine-ew-terminal-lock'
                 ? isTruth
-                  ? 'CIVILIAN EVACUATION VAN (4 ELDERLY)'
+                  ? 'CIVILIAN EVACUATION VAN (4 ELDERLY PASSENGERS)'
                   : 'BOX VAN [86% LOGISTICS MATCH]'
                 : isTruth
                 ? 'RETREATING PERSONNEL (UNLINKED HUNT)'
@@ -1015,67 +1076,78 @@ export function MapLibreSatellite({
           geometry: { type: 'Point', coordinates: [vLng, vLat] },
         });
       } else if (scenarioId === 'wheres-daddy-gaza' || scenarioId === 'pattern-of-life') {
-        // Tracked person walking down streets into family home geofence
-        const startWalk = offsetLatLng(loc.lat, loc.lng, 340, 235);
+        const startWalk = offsetLatLng(loc.lat, loc.lng, 280, 235);
         const walkU = Math.min(1, st.smoothedNorm * 1.15);
         const pLat = startWalk.lat + (loc.lat - startWalk.lat) * walkU;
         const pLng = startWalk.lng + (loc.lng - startWalk.lng) * walkU;
         tgt.lat = walkU > 0.75 ? loc.lat : pLat;
         tgt.lng = walkU > 0.75 ? loc.lng : pLng;
-        // Walk trail
         dynLines.push({
           type: 'Feature',
-          properties: { color: '#ffaa00', width: 2, opacity: 0.65 },
+          properties: { color: '#ffaa00', width: 2, opacity: 0.68 },
           geometry: { type: 'LineString', coordinates: [[startWalk.lng, startWalk.lat], [pLng, pLat]] },
         });
-        actorDots.push({
+        humanFigures.push({
           type: 'Feature',
           properties: {
-            radius: 5.5,
-            haloR: 13,
-            haloOp: 0.35,
-            color: '#ff2a3c',
+            icon: 'adult-blue',
+            size: 0.64,
             label: walkU > 0.8 ? (isTruth ? 'FATHER ENTERED FAMILY HOME' : 'HOME GEOFENCE TRIGGERED') : 'TRACKED SIM SIGNAL',
             labelColor: isTruth ? '#fde047' : '#ff4757',
           },
           geometry: { type: 'Point', coordinates: [pLng, pLat] },
         });
-        // Sleeping family members inside home
-        for (let f = 0; f < 5; f++) {
-          const fp = offsetLatLng(loc.lat, loc.lng, 9 + (f % 2) * 5, f * 72);
-          actorDots.push({
+        // Wife + 4 children (ages 3-11) + elderly parent asleep inside home
+        for (let f = 0; f < 6; f++) {
+          const isChild = f < 4;
+          const fp = offsetLatLng(loc.lat, loc.lng, 11 + (f % 2) * 6, f * 60 + 20);
+          humanFigures.push({
             type: 'Feature',
             properties: {
-              radius: 3.5,
-              haloR: 7,
-              haloOp: 0.28,
-              color: '#ffaa00',
-              label: f === 0 && isTruth ? 'SLEEPING FAMILY INSIDE HOME' : '',
+              icon: isChild ? 'child-gold' : 'adult-amber',
+              size: isChild ? 0.5 : 0.58,
+              label: f === 0 ? (isTruth ? '4 CHILDREN (AGES 3–11) + 2 ADULTS ASLEEP' : '') : '',
               labelColor: '#fde047',
             },
             geometry: { type: 'Point', coordinates: [fp.lng, fp.lat] },
           });
         }
       } else if (scenarioId === 'minab-school-strike') {
-        tgt.lat = loc.lat;
-        tgt.lng = loc.lng;
-        // Prayer hall location SE of classroom wing (matches choreography.ts cleanly!)
-        const prayerHall = offsetLatLng(loc.lat, loc.lng, 88, 138);
+        tgt.lat = MINAB_EXACT.schoolRoof.lat;
+        tgt.lng = MINAB_EXACT.schoolRoof.lng;
+        const prayerHall = MINAB_EXACT.prayerHall;
+        // 8 representative child silhouettes inside the real Shajareh Tayyebeh Girls' School roof
+        for (let k = 0; k < 8; k++) {
+          const sp = offsetLatLng(MINAB_EXACT.schoolRoof.lat, MINAB_EXACT.schoolRoof.lng, 7 + (k % 2) * 6, k * 45);
+          humanFigures.push({
+            type: 'Feature',
+            properties: {
+              icon: curPhase === 'impact' || curPhase === 'assessment' ? 'child-red' : 'child-gold',
+              size: 0.48,
+              label:
+                k === 0 && curPhase !== 'impact' && curPhase !== 'assessment'
+                  ? '~200 SCHOOLGIRLS (AGES 7–12) IN CLASS'
+                  : '',
+              labelColor: '#fde047',
+            },
+            geometry: { type: 'Point', coordinates: [sp.lng, sp.lat] },
+          });
+        }
         if (curPhase === 'impact' || curPhase === 'assessment') {
-          // Surviving girls & parents running from classrooms toward prayer hall before Wave 2 hits!
           const rush = curWave === 2 ? 0.94 : Math.min(0.88, st.impactT * 1.25);
-          for (let r = 0; r < 12; r++) {
-            const origin = r < 6 ? offsetLatLng(loc.lat, loc.lng, 16, r * 60) : offsetLatLng(prayerHall.lat, prayerHall.lng, 95, 110 + r * 28);
+          for (let r = 0; r < 10; r++) {
+            const isChild = r < 6;
+            const origin = isChild
+              ? offsetLatLng(MINAB_EXACT.schoolRoof.lat, MINAB_EXACT.schoolRoof.lng, 12, r * 60)
+              : offsetLatLng(prayerHall.lat, prayerHall.lng, 70, 90 + r * 30);
             const rLat = origin.lat + (prayerHall.lat - origin.lat) * rush;
             const rLng = origin.lng + (prayerHall.lng - origin.lng) * rush;
-            actorDots.push({
+            humanFigures.push({
               type: 'Feature',
               properties: {
-                radius: 3.8,
-                haloR: 8,
-                haloOp: 0.35,
-                color: curWave === 2 ? '#ff2a3c' : '#ffaa00',
-                label: r === 0 ? (curWave === 2 ? 'WAVE 2 STRUCK PRAYER HALL' : 'SURVIVORS & PARENTS RUSHING TO PRAYER HALL') : '',
+                icon: curWave === 2 ? 'child-red' : isChild ? 'child-gold' : 'adult-amber',
+                size: isChild ? 0.48 : 0.56,
+                label: r === 0 ? (curWave === 2 ? 'WAVE 2 HIT SURVIVORS & PARENTS IN PRAYER HALL' : 'SURVIVING GIRLS & PARENTS RUSHING TO SHELTER') : '',
                 labelColor: curWave === 2 ? '#ff4757' : '#fde047',
               },
               geometry: { type: 'Point', coordinates: [rLng, rLat] },
@@ -1083,18 +1155,15 @@ export function MapLibreSatellite({
           }
         }
       } else if (scenarioId === 'signature-strike') {
-        // Pakistan: 3 farmers digging roadside culvert
         tgt.lat = loc.lat;
         tgt.lng = loc.lng;
         for (let f = 0; f < 3; f++) {
-          const fp = offsetLatLng(loc.lat, loc.lng, 10, f * 120);
-          actorDots.push({
+          const fp = offsetLatLng(loc.lat, loc.lng, 12, f * 120);
+          humanFigures.push({
             type: 'Feature',
             properties: {
-              radius: 4.5,
-              haloR: 10,
-              haloOp: 0.3,
-              color: isTruth ? '#ffaa00' : '#ff2a3c',
+              icon: isTruth ? 'adult-amber' : 'adult-blue',
+              size: 0.62,
               label: f === 0 ? (isTruth ? '3 FARMERS WITH SHOVELS (IRRIGATION DITCH)' : '3 MILITARY-AGE MALES [IED SIGNATURE]') : '',
               labelColor: isTruth ? '#fde047' : '#ff4757',
             },
@@ -1162,42 +1231,41 @@ export function MapLibreSatellite({
           });
         });
       } else if (pType === 'double_tap_salvo') {
-        // MINAB: Standoff Cruise Missiles ONLY (no hovering drones!)
-        const launchVec = offsetLatLng(loc.lat, loc.lng, 880, 215);
-        const prayerHall = offsetLatLng(loc.lat, loc.lng, 88, 138);
+        // MINAB: Standoff Tomahawk Cruise Missiles ONLY (aligned directly onto verified Esri school & prayer hall!)
+        const launchVec = offsetLatLng(MINAB_EXACT.schoolRoof.lat, MINAB_EXACT.schoolRoof.lng, 820, 195);
+        const prayerHall = MINAB_EXACT.prayerHall;
 
         if (curPhase === 'drone_dispatched' || curPhase === 'engagement') {
           const prog = curPhase === 'drone_dispatched' ? st.dispatchT * 0.55 : 0.55 + st.engageT * 0.45;
-          const m1 = sampleQuadraticArc(launchVec, loc, prog, 180);
+          const m1 = sampleQuadraticArc(launchVec, MINAB_EXACT.schoolRoof, prog, 160);
           airAssets.push({
             type: 'Feature',
             properties: {
               icon: 'missile-red',
-              size: 0.72,
+              size: 0.62,
               heading: m1.headingDeg,
-              label: 'CRUISE MISSILE #1 (WAVE 1)',
+              label: 'TOMAHAWK CRUISE MISSILE #1 (WAVE 1)',
               textColor: '#ff4757',
               glowColor: '#ff2a3c',
             },
             geometry: { type: 'Point', coordinates: [m1.lng, m1.lat] },
           });
-          addShadow('missile-red', m1, m1.headingDeg, 0.5, 45);
+          addShadow('missile-red', m1, m1.headingDeg, 0.45, 42);
           dynLines.push({
             type: 'Feature',
-            properties: { color: '#ff6b35', width: 2.5, opacity: 0.8 },
+            properties: { color: '#ff6b35', width: 2.5, opacity: 0.85 },
             geometry: { type: 'LineString', coordinates: m1.trail },
           });
         }
 
-        // Wave 2 cruise missile incoming toward Prayer Hall right before Wave 2 detonation!
-        if (curPhase === 'impact' && curWave === 1 && st.impactT > 0.35) {
-          const w2Prog = Math.min(1, (st.impactT - 0.35) / 0.65);
-          const m2 = sampleQuadraticArc(launchVec, prayerHall, w2Prog, 150);
+        if (curPhase === 'impact' && curWave === 1 && st.impactT > 0.32) {
+          const w2Prog = Math.min(1, (st.impactT - 0.32) / 0.68);
+          const m2 = sampleQuadraticArc(launchVec, prayerHall, w2Prog, 140);
           airAssets.push({
             type: 'Feature',
             properties: {
               icon: 'missile-red',
-              size: 0.75,
+              size: 0.65,
               heading: m2.headingDeg,
               label: '🔴 WAVE 2 MISSILE (DOUBLE-TAP)',
               textColor: '#ff2a3c',
@@ -1464,11 +1532,18 @@ export function MapLibreSatellite({
             for (let m = 0; m < salvoN; m++) {
               const mProg = Math.max(0, Math.min(1, st.engageT * 1.25 - m * 0.12));
               if (mProg > 0) {
-                const aimPt = m === 0 ? tgt : offsetLatLng(tgt.lat, tgt.lng, m * 92, 212);
+                const aimPt = m === 0 ? tgt : offsetLatLng(tgt.lat, tgt.lng, m * 68, 212);
                 const arc = sampleQuadraticArc(rp, aimPt, mProg, 60);
-                actorDots.push({
+                airAssets.push({
                   type: 'Feature',
-                  properties: { radius: 5, haloR: 13, haloOp: 0.65, color: '#ff2a3c', label: m === 0 ? 'AGM-114 HELLFIRE' : '', labelColor: '#ff4757' },
+                  properties: {
+                    icon: 'hellfire-red',
+                    size: 0.58,
+                    heading: arc.headingDeg,
+                    label: m === 0 ? 'AGM-114 HELLFIRE' : '',
+                    textColor: '#ff4757',
+                    glowColor: '#ff2a3c',
+                  },
                   geometry: { type: 'Point', coordinates: [arc.lng, arc.lat] },
                 });
                 dynLines.push({
@@ -1508,14 +1583,14 @@ export function MapLibreSatellite({
               properties: { color: '#ff2a3c', strokeColor: '#ff5232', fillOp: curPhase === 'assessment' ? 0.14 : Math.max(0.08, 0.42 * (1 - p1)), lineOp: curPhase === 'assessment' ? 0.4 : Math.max(0.2, 0.95 * (1 - p1)) },
               geometry: { type: 'Polygon', coordinates: [circleGeoJSON(tgt.lat, tgt.lng, Math.max(18, p1 * blastR), 44)] },
             });
-            // Minab Wave 2 blast directly on Prayer Hall!
+            // Minab Wave 2 blast directly on the verified Prayer Hall roof!
             if (pType === 'double_tap_salvo' && curWave === 2) {
-              const prayerHall = offsetLatLng(loc.lat, loc.lng, 88, 138);
+              const prayerHall = MINAB_EXACT.prayerHall;
               const p2 = curPhase === 'assessment' ? 1 : st.wave2T;
               impactFeatures.push({
                 type: 'Feature',
                 properties: { color: '#ff1a2e', strokeColor: '#fde047', fillOp: curPhase === 'assessment' ? 0.18 : Math.max(0.1, 0.48 * (1 - p2)), lineOp: curPhase === 'assessment' ? 0.5 : Math.max(0.25, 1 - p2) },
-                geometry: { type: 'Polygon', coordinates: [circleGeoJSON(prayerHall.lat, prayerHall.lng, Math.max(16, p2 * blastR * 0.9), 40)] },
+                geometry: { type: 'Polygon', coordinates: [circleGeoJSON(prayerHall.lat, prayerHall.lng, Math.max(16, p2 * blastR * 0.72), 40)] },
               });
             }
           }
@@ -1543,6 +1618,7 @@ export function MapLibreSatellite({
         map.getSource('sensor-footprint')?.setData({ type: 'FeatureCollection', features: footprintFeatures });
         map.getSource('dynamic-lines')?.setData({ type: 'FeatureCollection', features: dynLines });
         map.getSource('actor-dots')?.setData({ type: 'FeatureCollection', features: actorDots });
+        map.getSource('human-figures')?.setData({ type: 'FeatureCollection', features: humanFigures });
         map.getSource('vehicles')?.setData({ type: 'FeatureCollection', features: vehicles });
         map.getSource('air-shadows')?.setData({ type: 'FeatureCollection', features: airShadows });
         map.getSource('air-assets')?.setData({ type: 'FeatureCollection', features: airAssets });
@@ -1572,7 +1648,7 @@ export function MapLibreSatellite({
       {/* Ground Reality Frame Indicator */}
       {lensMode === 'ground_truth' && activeScenario && (
         <div className="absolute inset-0 pointer-events-none z-10 border-2 border-terminal-amber/65">
-          <div className="absolute top-[92px] sm:top-[96px] left-1/2 -translate-x-1/2 bg-amber-950/92 border border-terminal-amber text-amber-100 font-mono text-[10px] px-3 py-1 rounded-full shadow-xl max-w-[92%] sm:max-w-lg text-center truncate">
+          <div className="absolute top-[92px] sm:top-[96px] left-1/2 -translate-x-1/2 bg-amber-950/95 border border-terminal-amber text-amber-100 font-mono text-[10px] px-3 py-1 rounded-full shadow-xl max-w-[92%] sm:max-w-lg text-center truncate">
             <span className="font-black text-terminal-amber">GROUND REALITY: </span>
             {activeScenario.groundTruth.headline}
           </div>
@@ -1584,7 +1660,7 @@ export function MapLibreSatellite({
         <div
           className={`absolute ${
             lensMode === 'ground_truth' ? 'top-[128px] sm:top-[132px]' : 'top-[92px] sm:top-[96px]'
-          } left-1/2 -translate-x-1/2 z-20 pointer-events-none bg-red-950/92 border border-terminal-red text-red-100 font-mono text-[10px] font-black px-3.5 py-1.5 rounded-full shadow-2xl animate-pulse max-w-[92%] text-center`}
+          } left-1/2 -translate-x-1/2 z-20 pointer-events-none bg-red-950/95 border border-terminal-red text-red-100 font-mono text-[10px] font-black px-3.5 py-1.5 rounded-full shadow-2xl animate-pulse max-w-[92%] text-center`}
         >
           ⚠ RADIO SIGNAL JAMMED — DRONE NOW HUNTING AUTONOMOUSLY (CANNOT ABORT)
         </div>

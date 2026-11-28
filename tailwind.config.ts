@@ -32,8 +32,9 @@ const config: Config = {
         },
       },
       fontFamily: {
+        sans: ['"Inter"', '"Noto Sans Arabic"', 'system-ui', '-apple-system', 'sans-serif'],
         mono: ['"JetBrains Mono"', '"Space Mono"', '"Courier New"', 'monospace'],
-        ui: ['"Inter"', '"Helvetica Neue"', 'sans-serif'],
+        ui: ['"Inter"', '"Noto Sans Arabic"', '"Helvetica Neue"', 'sans-serif'],
       },
       animation: {
         'pulse-red': 'pulseRed 1.2s ease-in-out infinite',

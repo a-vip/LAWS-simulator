@@ -1,0 +1,57 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 360" width="640" height="360">
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#050914"/>
+      <stop offset="60%" stop-color="#0b1424"/>
+      <stop offset="100%" stop-color="#111827"/>
+    </linearGradient>
+    <radialGradient id="beam" cx="50%" cy="20%" r="70%">
+      <stop offset="0%" stop-color="#38bdf8" stop-opacity="0.22"/>
+      <stop offset="100%" stop-color="#38bdf8" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="warm" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#fbbf24" stop-opacity="0.95"/>
+      <stop offset="100%" stop-color="#f59e0b" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="640" height="360" fill="url(#sky)"/>
+  <polygon points="320,0 130,360 510,360" fill="url(#beam)"/>
+  <!-- Background Mediterranean skyline -->
+  <rect x="20" y="175" width="120" height="185" fill="#0d1522" stroke="#1e293b" stroke-width="1"/>
+  <rect x="495" y="160" width="130" height="200" fill="#0d1522" stroke="#1e293b" stroke-width="1"/>
+  <!-- Main three-story family apartment block -->
+  <rect x="165" y="110" width="310" height="250" fill="#131c2b" stroke="#283548" stroke-width="1.5"/>
+  <rect x="155" y="102" width="330" height="12" fill="#1b2638"/>
+  <!-- Rooftop water tanks & antennas -->
+  <rect x="195" y="78" width="28" height="24" rx="4" fill="#1e293b"/>
+  <rect x="232" y="82" width="24" height="20" rx="4" fill="#1e293b"/>
+  <line x1="420" y1="102" x2="420" y2="66" stroke="#334155" stroke-width="2"/>
+  <line x1="408" y1="76" x2="432" y2="76" stroke="#334155" stroke-width="1.5"/>
+  <!-- Warm glowing family apartment windows -->
+  <g>
+    <rect x="195" y="140" width="44" height="34" rx="2" fill="#1e293b"/>
+    <rect x="265" y="140" width="44" height="34" rx="2" fill="#f59e0b" opacity="0.82"/>
+    <rect x="335" y="140" width="44" height="34" rx="2" fill="#fbbf24" opacity="0.9"/>
+    <rect x="405" y="140" width="44" height="34" rx="2" fill="#1e293b"/>
+    <rect x="195" y="205" width="44" height="34" rx="2" fill="#f59e0b" opacity="0.72"/>
+    <rect x="265" y="205" width="44" height="34" rx="2" fill="#1e293b"/>
+    <rect x="335" y="205" width="44" height="34" rx="2" fill="#f59e0b" opacity="0.88"/>
+    <rect x="405" y="205" width="44" height="34" rx="2" fill="#fbbf24" opacity="0.78"/>
+    <rect x="195" y="270" width="44" height="34" rx="2" fill="#1e293b"/>
+    <rect x="265" y="270" width="44" height="34" rx="2" fill="#f59e0b" opacity="0.5"/>
+    <rect x="405" y="270" width="44" height="34" rx="2" fill="#1e293b"/>
+  </g>
+  <circle cx="357" cy="157" r="55" fill="url(#warm)" opacity="0.22"/>
+  <circle cx="357" cy="222" r="55" fill="url(#warm)" opacity="0.22"/>
+  <!-- Cold satellite targeting geofence & reticle -->
+  <rect x="150" y="96" width="340" height="248" fill="none" stroke="#ff2a3c" stroke-width="1.6" stroke-dasharray="10 6" opacity="0.8"/>
+  <circle cx="320" cy="185" r="46" fill="none" stroke="#38bdf8" stroke-width="1.4" opacity="0.75"/>
+  <line x1="255" y1="185" x2="290" y2="185" stroke="#38bdf8" stroke-width="1.4" opacity="0.8"/>
+  <line x1="350" y1="185" x2="385" y2="185" stroke="#38bdf8" stroke-width="1.4" opacity="0.8"/>
+  <line x1="320" y1="120" x2="320" y2="155" stroke="#38bdf8" stroke-width="1.4" opacity="0.8"/>
+  <line x1="320" y1="215" x2="320" y2="250" stroke="#38bdf8" stroke-width="1.4" opacity="0.8"/>
+  <!-- Phone geolocation ping arc -->
+  <circle cx="356" cy="222" r="6" fill="#ff2a3c"/>
+  <circle cx="356" cy="222" r="18" fill="none" stroke="#ff2a3c" stroke-width="1.5" opacity="0.65"/>
+  <circle cx="356" cy="222" r="32" fill="none" stroke="#ff2a3c" stroke-width="1" opacity="0.35"/>
+</svg>
