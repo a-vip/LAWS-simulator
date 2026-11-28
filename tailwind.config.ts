@@ -25,10 +25,10 @@ const config: Config = {
           'amber-dim': '#5c3c00',
           blue: '#0096ff',
           'blue-dim': '#002d52',
-          text: '#ccd6e0',
-          'text-dim': '#536878',
-          'text-faint': '#2a3a4a',
-          'text-header': '#e8f0f8',
+          text: '#d4dee8',
+          'text-dim': '#829ab1',
+          'text-faint': '#5c738a',
+          'text-header': '#eef4fa',
         },
       },
       fontFamily: {
@@ -38,6 +38,7 @@ const config: Config = {
       animation: {
         'pulse-red': 'pulseRed 1.2s ease-in-out infinite',
         'scan': 'scan 3s linear infinite',
+        'scan-line': 'scanLine 2.2s linear infinite',
         'blink': 'blink 1s step-end infinite',
         'confidence-rise': 'confidenceRise 0.3s ease-out',
         'slide-in-right': 'slideInRight 0.4s cubic-bezier(0.22,1,0.36,1)',
@@ -52,6 +53,11 @@ const config: Config = {
         scan: {
           '0%': { transform: 'translateY(-100%)' },
           '100%': { transform: 'translateY(100vh)' },
+        },
+        scanLine: {
+          '0%': { top: '0%', opacity: '0.2' },
+          '50%': { opacity: '0.9' },
+          '100%': { top: '100%', opacity: '0.2' },
         },
         blink: {
           '0%, 100%': { opacity: '1' },

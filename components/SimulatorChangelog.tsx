@@ -5,6 +5,45 @@ import { X, ChevronDown, ChevronRight, Terminal } from 'lucide-react';
 // Kept in-code — update this array with each git push to keep the changelog current
 export const LAWS_CHANGELOG = [
   {
+    version: 'v5.0.0',
+    date: '2026-11-28',
+    title: 'UN-Grade Forensic Cinema Redesign · Authentic Military Choreography · Full Mobile Support',
+    isMajor: true,
+    bullets: [
+      'Full-Bleed Interactive Map Stage & Floating Plain-English Story Dock: replaced cluttered multi-sidebar jargon with crystal-clear step-by-step plain-English storytelling accessible to diplomats, policymakers, journalists, and students, with expandable technical/IHL records and slide-over evidence/mission drawers.',
+      'Declassified-Report Military Choreography Engine: rebuilt MapLibre GL JS with ONE persistent delta-time 60fps loop (zero phase-change stutters, zero orbit-vs-flyTo camera fighting, 30fps GeoJSON throttling), custom SVG silhouettes + ground shadows (MQ-9 Reaper racetrack loiters, supersonic F-16I toss-bomb flybys, standoff cruise missile double-tap salvos, 11-truck Al-Radah wedding convoy, 3-tower Beirut RF paging network, EW jamming dome snapping FPV radio links, Libya unlinked KARGU-2 hunts, and 36-unit mesh swarms).',
+      'True Cross-Device Optimization (Mobile 390px, Tablet 768px & Desktop 1440px+): touch-friendly mobile header drawer, responsive Command Hub, full mobile/tablet interactive views for M1–M6, 20-Second Chair, Deploy Here, Treaty Tracker, and /embed/[id].',
+    ],
+  },
+  {
+    version: 'v4.0.0',
+    date: '2026-11-28',
+    title: 'True 3D Evidence Engine · 20-Second Chair · Deploy Here · 17 Missions',
+    isMajor: true,
+    bullets: [
+      'True Evidence-Driven Simulation Engine: Confidence scores are now mathematically driven by real timestamped EvidenceSignals (SIGINT, EO/IR, GEO-DB, Biometrics, EW) with an interactive Threshold Policy slider and Signal Fusion Audit panel.',
+      '8 Authentic Multi-Playout 3D Engines on MapLibre GL JS: procedural 3D building extrusions that collapse to rubble on strike, waypoint-tracked ground convoys & vehicles, Minab double-tap follow-on wave on converging rescuers, 32-node cooperative mesh swarms, Beirut 28-point street RF detonations, EW jamming domes severing FPV datalinks, domestic data-fusion spiderwebs, and NC3 strategic flash-war salvos.',
+      'Dual-Lens Counter-Forensic Rupture (KILL-CHAIN ↔ GROUND TRUTH): flip any live simulation between sterile targeting software and verified ground truth, plus interactive Human Abort / Verification counterfactual outcomes (and hard-locked override failures under autonomous EW lock).',
+      'Flagship Advocacy Modules: "The 20-Second Chair" interactive automation-bias gauntlet with degraded live FLIR canvases, and "DEPLOY HERE" (NUKEMAP for autonomous weapons) querying live OpenStreetMap schools, hospitals, and places of worship in any user city.',
+      'Expanded to 17 Missions (14 Documented + 3 Horizon 2027–2030): added Kabul 2021 Zemari Ahmadi, Ukraine EW Terminal-Lock FPV, Libya STM KARGU-2 (UN S/2021/229), plus clearly tagged Horizon projections (Biometric Micro-Swarm, Flash War NC3, Autonomous Policing).',
+      '2026–2028 UN Treaty Action Engine, Hardware Dossier Drawer (synced with laws-open-dataset), 1-Click Printable 1-Page Legal Briefs, chromeless /embed/[id] iframe route, and responsive mobile workspace tabs.',
+    ],
+  },
+  {
+    version: 'v3.2.0',
+    date: '2026-11-28',
+    title: 'Core Stabilization · 11-Scenario Parity · Audio & Layer Engine Fixes',
+    isMajor: true,
+    bullets: [
+      'Wired Map Layers panel (15 sub-layer toggles + working overlay search) directly to MapLibre GL JS layers and resolved top-left button overlap with the Command Hub return control.',
+      'Added full tactical overlay datasets, verified primary sources, operational profiles, and Presenter Panel briefings for all 11 scenarios (including Where\'s Daddy, Lebanon Pager Attack, Minab School Strike, and ICE AI Surveillance).',
+      'Eliminated 5Hz full-application React re-renders by moving the live UTC clock out of the global Zustand store into SystemHeader.',
+      'Connected the Web Audio tactical soundscape engine (ambient drone hum, threshold alert tones, impact pulse) with an opt-in header audio toggle.',
+      'Fixed factual & UI bugs: mid-word card text truncation, negative longitude hemisphere (°W vs -°E), collateral double-counting/ICE casualty mislabeling, M6 Lavender 37,000/day error, raw markdown asterisks in ConfidenceDisplay, React Hooks order in EngagementWorkflow, Kiosk Mode stall on engagement, and global keyboard shortcut hijacking inside inputs.',
+      'Improved terminal typography contrast across Command Hub, Module Navigation, and overlays, and fixed canvas resize/overlap issues across M1–M4.',
+    ],
+  },
+  {
     version: 'v3.1.0',
     date: '2026-07-16',
     title: 'Command Hub Map Fix & Premium Redesign',
@@ -235,7 +274,7 @@ interface SimulatorChangelogProps {
 }
 
 export function SimulatorChangelog({ onClose }: SimulatorChangelogProps) {
-  const [expandedVersions, setExpandedVersions] = useState<Record<string, boolean>>({ 'v3.1.0': true });
+  const [expandedVersions, setExpandedVersions] = useState<Record<string, boolean>>({ 'v5.0.0': true });
   const [pos, setPos] = useState({ x: 100, y: 80 });
   const [dragging, setDragging] = useState(false);
   const dragRef = useRef({ startX: 0, startY: 0, startPosX: 0, startPosY: 0 });

@@ -68,6 +68,16 @@ export function TargetPipeline() {
   // Sync speed ref whenever state changes
   useEffect(() => { speedRef.current = speed; }, [speed]);
 
+  // Lightweight fallback ticker for mobile/tablet view (when desktop canvas is hidden below lg)
+  useEffect(() => {
+    const id = setInterval(() => {
+      if (typeof window !== 'undefined' && window.innerWidth >= 1024) return;
+      simDayRef.current = Math.min(simDayRef.current + (0.2 * speedRef.current) / 60, SIM_DAYS);
+      setDisplayDay(simDayRef.current);
+    }, 200);
+    return () => clearInterval(id);
+  }, []);
+
   // Auto-scroll target list
   useEffect(() => {
     if (listRef.current) listRef.current.scrollTop = listRef.current.scrollHeight;
@@ -488,10 +498,110 @@ export function TargetPipeline() {
   // RENDER
   // ────────────────────────────────────────────────────────────────────────────
   const dayPct = Math.min(displayDay / SIM_DAYS, 1);
+  const mobProfiles = Math.min(Math.floor(displayDay * PROFILES_PER_DAY), GAZA_POPULATION);
+  const mobTargets = Math.min(Math.floor(displayDay * TARGETS_PER_DAY), LAVENDER_TARGETS);
+  const mobErrLow = Math.floor((mobTargets * ERROR_RATE_LOW) / 100);
+  const mobErrHigh = Math.floor((mobTargets * ERROR_RATE_HIGH) / 100);
+  const mobGazaDensity = (mobTargets / 365).toFixed(1);
 
   return (
-    <div ref={containerRef} className="relative w-full h-full">
+    <div ref={containerRef} className="relative w-full h-full bg-[#040408] overflow-y-auto lg:overflow-hidden">
+      {/* ── MOBILE & TABLET RESPONSIVE VIEW (< lg) ─────────────────────── */}
+      <div className="lg:hidden p-4 font-mono space-y-4 text-slate-200">
+        <div className="border-b border-white/10 pb-3">
+          <div className="text-[10px] font-black tracking-widest text-sky-400">MODULE 1 // TARGET PIPELINE</div>
+          <h2 className="text-sm font-black text-white mt-0.5">HIGH-VOLUME AI TARGET GENERATION</h2>
+          <p className="text-[11px] text-slate-400 mt-0.5">
+            Mass surveillance → AI target extraction at machine pace (Lavender AI, Gaza 2023–2024)
+          </p>
+        </div>
 
+        {/* Live Counters */}
+        <div className="grid grid-cols-2 gap-2.5">
+          <div className="rounded-lg bg-white/[0.03] border border-white/10 p-3">
+            <div className="text-[9px] text-slate-400">PROFILES INGESTED</div>
+            <div className="text-lg font-black text-sky-400 tabular-nums">{mobProfiles.toLocaleString()}</div>
+          </div>
+          <div className="rounded-lg bg-red-950/30 border border-terminal-red/40 p-3">
+            <div className="text-[9px] text-slate-400">TARGETS CLASSIFIED</div>
+            <div className="text-lg font-black text-terminal-red tabular-nums">{mobTargets.toLocaleString()}</div>
+          </div>
+          <div className="rounded-lg bg-amber-950/25 border border-terminal-amber/40 p-3">
+            <div className="text-[9px] text-slate-400">EST. CIVILIAN ERROR (10–17%)</div>
+            <div className="text-base font-black text-amber-300 tabular-nums">{mobErrLow}–{mobErrHigh}</div>
+          </div>
+          <div className="rounded-lg bg-white/[0.03] border border-white/10 p-3">
+            <div className="text-[9px] text-slate-400">GAZA STRIKE DENSITY</div>
+            <div className="text-base font-black text-terminal-red tabular-nums">{mobGazaDensity}/km²</div>
+            <div className="text-[9px] text-emerald-400">vs Iraq 0.0003/km²</div>
+          </div>
+        </div>
+
+        {/* Interactive Scrubber + Speed */}
+        <div className="rounded-lg bg-white/[0.03] border border-white/10 p-3 space-y-2.5">
+          <div className="flex justify-between text-[10px] font-bold">
+            <span className="text-sky-400">35-DAY OPERATIONAL WINDOW</span>
+            <span className="text-amber-300">DAY {displayDay.toFixed(1)} / {SIM_DAYS}</span>
+          </div>
+          <input
+            type="range"
+            min={0}
+            max={SIM_DAYS}
+            step={0.5}
+            value={displayDay}
+            onChange={(e) => jumpTo(Number(e.target.value))}
+            className="w-full accent-sky-400 cursor-pointer"
+          />
+          <div className="flex flex-wrap items-center justify-between gap-1.5">
+            <div className="flex gap-1">
+              {[0, 7, 14, 21, 35].map((d) => (
+                <button
+                  key={d}
+                  onClick={() => jumpTo(d)}
+                  className="px-2 py-1 rounded border border-white/15 text-[10px] font-bold text-slate-300 cursor-pointer"
+                >
+                  D{d}
+                </button>
+              ))}
+            </div>
+            <div className="flex gap-1">
+              {([1, 2, 5, 10] as const).map((s) => (
+                <button
+                  key={s}
+                  onClick={() => setSpeed(s)}
+                  className={`px-2 py-1 rounded border text-[10px] font-bold cursor-pointer ${
+                    speed === s ? 'bg-sky-500 text-slate-950 border-sky-400' : 'border-white/15 text-slate-400'
+                  }`}
+                >
+                  {s}×
+                </button>
+              ))}
+            </div>
+          </div>
+        </div>
+
+        {/* 5-Stage Population Funnel */}
+        <div className="rounded-lg bg-white/[0.03] border border-white/10 p-3 space-y-2">
+          <div className="text-[10px] font-black text-sky-400 tracking-wider">5-STAGE POPULATION INGESTION FUNNEL</div>
+          {FUNNEL_STAGES.map((st, idx) => (
+            <div key={st.label} className="space-y-1">
+              <div className="flex justify-between text-[10px]">
+                <span className="font-bold" style={{ color: st.hex }}>{idx + 1}. {st.label}</span>
+                <span className="text-slate-300">{st.sub}</span>
+              </div>
+              <div className="h-2 rounded-full bg-white/10 overflow-hidden">
+                <div
+                  className="h-full rounded-full"
+                  style={{ width: `${100 - idx * 18}%`, background: st.hex }}
+                />
+              </div>
+            </div>
+          ))}
+        </div>
+      </div>
+
+      {/* ── DESKTOP HIGH-DPI CANVAS VIEW (lg+) ─────────────────────────── */}
+      <div className="hidden lg:block relative w-full h-full">
       {/* ── CANVAS (full area) ─────────────────────────────────────────── */}
       <div className="absolute inset-0">
         <ModuleCanvas
@@ -502,10 +612,15 @@ export function TargetPipeline() {
         />
       </div>
 
-      {/* ── INTERACTIVE TIMELINE (HTML overlay, positioned below density maps) */}
+      {/* ── INTERACTIVE TIMELINE (HTML overlay, positioned safely between stats and speed bar) */}
       <div
         className="absolute font-mono pointer-events-auto"
-        style={{ left: 14, width: 'calc(37% - 28px)', top: mapEndPx + 100, zIndex: 10 }}
+        style={{
+          left: 14,
+          width: 'calc(37% - 28px)',
+          top: Math.min(mapEndPx + 104, (containerRef.current?.offsetHeight ?? 760) - 160),
+          zIndex: 10,
+        }}
       >
         <div className="space-y-2">
           {/* Label row */}
@@ -648,43 +763,40 @@ export function TargetPipeline() {
             )}
           </div>
 
-          {/* Footer note */}
-          <div className="px-2 py-1 shrink-0" style={{ borderTop: '1px solid rgba(26,37,53,0.4)' }}>
-            <p className="text-[6px] leading-tight" style={{ color: 'rgba(255,26,46,0.55)' }}>
+          {/* Footer note & verified sources (integrated cleanly — no overlap) */}
+          <div className="px-2 py-1.5 shrink-0 space-y-1" style={{ borderTop: '1px solid rgba(26,37,53,0.45)' }}>
+            <p className="text-[6.5px] leading-tight font-bold" style={{ color: 'rgba(255,26,46,0.75)' }}>
               ~20s avg review (Lavender)
             </p>
+            <div className="space-y-0.5 text-[6px]" style={{ color: '#829ab1' }}>
+              <a
+                href="https://www.972mag.com/lavender-ai-israeli-army-gaza/"
+                target="_blank" rel="noopener noreferrer"
+                className="flex items-center justify-between gap-1 hover:text-terminal-blue transition-colors"
+              >
+                <span className="truncate">+972 Mag — Lavender AI (2024)</span>
+                <ExternalLink className="w-2 h-2 shrink-0" />
+              </a>
+              <a
+                href="https://www.unocha.org/occupied-palestinian-territory"
+                target="_blank" rel="noopener noreferrer"
+                className="flex items-center justify-between gap-1 hover:text-terminal-blue transition-colors"
+              >
+                <span className="truncate">UN OCHA — Gaza Pop. (2023)</span>
+                <ExternalLink className="w-2 h-2 shrink-0" />
+              </a>
+              <a
+                href="https://www.icrc.org/en/document/icrc-position-autonomous-weapon-systems"
+                target="_blank" rel="noopener noreferrer"
+                className="flex items-center justify-between gap-1 hover:text-terminal-blue transition-colors"
+              >
+                <span className="truncate">ICRC — AWS Position (2021)</span>
+                <ExternalLink className="w-2 h-2 shrink-0" />
+              </a>
+            </div>
           </div>
         </div>
       </div>
-
-      {/* ── SOURCE CITATIONS ───────────────────────────────────────────── */}
-      <div
-        className="absolute text-right pointer-events-auto"
-        style={{ bottom: 38, right: 8, zIndex: 10 }}
-      >
-        <div className="space-y-0.5 font-mono text-[6px]" style={{ color: 'rgba(83,104,120,0.55)' }}>
-          <a
-            href="https://www.972mag.com/lavender-ai-israeli-army-gaza/"
-            target="_blank" rel="noopener noreferrer"
-            className="flex items-center justify-end gap-0.5 hover:text-terminal-blue transition-colors"
-          >
-            +972 Magazine — Lavender AI (Apr 2024) <ExternalLink className="w-2 h-2" />
-          </a>
-          <a
-            href="https://www.unocha.org/occupied-palestinian-territory"
-            target="_blank" rel="noopener noreferrer"
-            className="flex items-center justify-end gap-0.5 hover:text-terminal-blue transition-colors"
-          >
-            UN OCHA — Gaza Population (2023) <ExternalLink className="w-2 h-2" />
-          </a>
-          <a
-            href="https://www.icrc.org/en/document/icrc-position-autonomous-weapon-systems"
-            target="_blank" rel="noopener noreferrer"
-            className="flex items-center justify-end gap-0.5 hover:text-terminal-blue transition-colors"
-          >
-            ICRC — Autonomous Weapons Position (2021) <ExternalLink className="w-2 h-2" />
-          </a>
-        </div>
       </div>
     </div>
   );

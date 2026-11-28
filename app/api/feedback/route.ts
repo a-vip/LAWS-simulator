@@ -5,8 +5,11 @@ export async function POST(req: Request) {
     const body = await req.json();
     const { type, subject, details, email, module } = body;
 
-    if (!subject?.trim() || !details?.trim()) {
+    if (typeof subject !== 'string' || typeof details !== 'string' || !subject.trim() || !details.trim()) {
       return NextResponse.json({ error: 'Subject and details are required.' }, { status: 400 });
+    }
+    if (subject.trim().length > 200 || details.trim().length > 5000) {
+      return NextResponse.json({ error: 'Report exceeds maximum allowed length.' }, { status: 400 });
     }
 
     const entry = {

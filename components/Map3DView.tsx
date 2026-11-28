@@ -1,7 +1,9 @@
 'use client';
 import { useEffect, useRef, useState, useCallback } from 'react';
 import { useSimulationStore } from '@/store/simulation';
-import { ZoomIn, Orbit, Eye, ChevronLeft } from 'lucide-react';
+import { SIM_VERSION } from '@/lib/constants';
+import { formatLat, formatLng } from '@/lib/format';
+import { ZoomIn, Orbit, Eye, ChevronLeft, Database, Crosshair, Layers, Radio, List } from 'lucide-react';
 import clsx from 'clsx';
 import { TacticalLayersPanel } from './TacticalLayersPanel';
 import { MapLibreSatellite } from './MapLibreSatellite';
@@ -694,8 +696,8 @@ function CanvasFallback({ className, spectralMode }: { className?: string; spect
       ctx.font = '9px "JetBrains Mono", monospace';
       ctx.fillStyle = spectralMode ? '#00ff95' : '#536878';
       if (activeScenario) {
-        ctx.fillText(`LAT: ${activeScenario.location.lat.toFixed(5)}°N`, 15, 22);
-        ctx.fillText(`LNG: ${activeScenario.location.lng.toFixed(5)}°E`, 15, 34);
+        ctx.fillText(`LAT: ${formatLat(activeScenario.location.lat, 5)}`, 15, 22);
+        ctx.fillText(`LNG: ${formatLng(activeScenario.location.lng, 5)}`, 15, 34);
         ctx.fillText(`PLATFORM: ${viewMode === 'drone' ? 'REAPER MQ-9 LOW-ALT' : 'ORBITAL SAT-8'}`, 15, 46);
         ctx.fillText(`ALT: ${viewMode === 'drone' ? '450m AGL' : '3,500m MSL'}`, 15, 58);
         ctx.fillText(`PHASE: ${phase.replace(/_/g, ' ').toUpperCase()}`, 15, 70);
@@ -887,56 +889,96 @@ function GoogleMap3D({ className, onError }: { className?: string; onError?: () 
 // MASTER MAP3DVIEW COMPONENT
 // ═══════════════════════════════════════════════════════════════════════════
 
-export function Map3DView({ className }: { className?: string }) {
+export function Map3DView({
+  className,
+  onOpenDrawer,
+  hideDrawerTriggers = false,
+}: {
+  className?: string;
+  onOpenDrawer?: (drawer: 'missions' | 'evidence') => void;
+  hideDrawerTriggers?: boolean;
+}) {
   const [hasGoogleKey] = useState(() => !!process.env.NEXT_PUBLIC_GOOGLE_MAPS_API_KEY);
   const [googleFailed, setGoogleFailed] = useState(false);
   const [spectralMode, setSpectralMode] = useState(false);
   const [mapSource, setMapSource] = useState<'google' | 'satellite' | 'canvas'>('satellite');
-  const { setViewMode, activeScenario } = useSimulationStore();
+  const setViewMode = useSimulationStore((s) => s.setViewMode);
+  const activeScenario = useSimulationStore((s) => s.activeScenario);
 
   const handleSetMapSource = useCallback((src: 'google' | 'satellite' | 'canvas') => {
     setMapSource(src);
   }, []);
 
   return (
-    <div className={clsx(
-      'relative bg-[#0a1520] overflow-hidden flex-1 h-full transition-all duration-500 border border-terminal-border rounded',
-      spectralMode && 'filter sepia(0.15) hue-rotate(85deg) brightness(1.1) contrast(1.15)',
-      className
-    )}>
-      {mapSource === 'canvas' ? (
-        <CanvasFallback spectralMode={spectralMode} />
-      ) : mapSource === 'google' && !googleFailed ? (
-        <GoogleMap3D onError={() => { setGoogleFailed(true); handleSetMapSource('satellite'); }} />
-      ) : (
-        <MapLibreSatellite
-          onFallback={() => {
-            console.warn('[LAWS-SIM] MapLibre tile watchdog fired — switching to canvas');
-            handleSetMapSource('canvas');
-          }}
-        />
+    <div
+      className={clsx(
+        'relative bg-[#060c14] overflow-hidden flex-1 h-full',
+        className
       )}
-
-      {/* Tactical layers panel — always shown in satellite mode */}
-      {mapSource === 'satellite' && (
-        <TacticalLayersPanel />
-      )}
-
-      {/* Back to Hub button — top-left corner */}
-      <button
-        onClick={() => setViewMode('dashboard')}
-        className="absolute top-3 left-3 z-20 flex items-center gap-1 px-2.5 py-1.5 rounded border font-mono text-[9px] font-black uppercase tracking-wider transition-all hover:border-terminal-blue hover:text-terminal-blue group"
-        style={{
-          background: 'rgba(5,8,14,0.88)',
-          borderColor: 'rgba(0,150,255,0.35)',
-          color: '#536878',
-          backdropFilter: 'blur(8px)',
-        }}
-        title="Return to Command Hub"
+    >
+      {/* Full-bleed Map Viewport */}
+      <div
+        className={clsx(
+          'absolute inset-0 transition-all duration-500',
+          spectralMode && 'filter sepia(0.15) hue-rotate(85deg) brightness(1.1) contrast(1.15)'
+        )}
       >
-        <ChevronLeft className="w-3 h-3 group-hover:-translate-x-0.5 transition-transform" />
-        {activeScenario ? activeScenario.title.substring(0, 20) + (activeScenario.title.length > 20 ? '…' : '') : 'COMMAND HUB'}
-      </button>
+        {mapSource === 'canvas' ? (
+          <CanvasFallback spectralMode={spectralMode} />
+        ) : mapSource === 'google' && !googleFailed ? (
+          <GoogleMap3D
+            onError={() => {
+              setGoogleFailed(true);
+              handleSetMapSource('satellite');
+            }}
+          />
+        ) : (
+          <MapLibreSatellite
+            onFallback={() => {
+              handleSetMapSource('canvas');
+            }}
+          />
+        )}
+      </div>
+
+      {/* Top-Left Toolbar: Clean Return + Layers + Missions Switcher */}
+      <div className="absolute top-2.5 left-2.5 z-20 flex items-center gap-1.5 pointer-events-none max-w-[46%] sm:max-w-none">
+        {!hideDrawerTriggers && (
+          <button
+            onClick={() => setViewMode('dashboard')}
+            className="pointer-events-auto flex items-center gap-1 px-2.5 py-1.5 rounded-lg border font-mono text-[10px] font-black uppercase tracking-wider transition-all hover:border-sky-400 hover:text-sky-300 group cursor-pointer shrink-0"
+            style={{
+              background: 'rgba(6,11,20,0.88)',
+              borderColor: 'rgba(148,163,184,0.28)',
+              color: '#e2ebf4',
+              backdropFilter: 'blur(10px)',
+            }}
+            title="Return to Command Hub"
+          >
+            <ChevronLeft className="w-3.5 h-3.5 group-hover:-translate-x-0.5 transition-transform" />
+            <span className="hidden sm:inline">HUB</span>
+          </button>
+        )}
+
+        {!hideDrawerTriggers && onOpenDrawer && (
+          <button
+            onClick={() => onOpenDrawer('missions')}
+            className="pointer-events-auto flex items-center gap-1 px-2.5 py-1.5 rounded-lg border font-mono text-[10px] font-bold uppercase tracking-wider transition-all hover:border-sky-400 hover:text-sky-300 cursor-pointer shrink-0"
+            style={{
+              background: 'rgba(6,11,20,0.88)',
+              borderColor: 'rgba(148,163,184,0.25)',
+              color: '#cbd5e1',
+              backdropFilter: 'blur(10px)',
+            }}
+            title="Switch mission scenario"
+          >
+            <List className="w-3.5 h-3.5" />
+            <span className="hidden md:inline">MISSIONS</span>
+          </button>
+        )}
+
+        <div className="hidden sm:block">{mapSource === 'satellite' && <TacticalLayersPanel />}</div>
+      </div>
 
       {/* HUD overlay */}
       <MapHUD
@@ -946,19 +988,26 @@ export function Map3DView({ className }: { className?: string }) {
         setMapSource={handleSetMapSource}
         hasGoogleKey={hasGoogleKey}
         googleFailed={googleFailed}
+        onOpenDrawer={onOpenDrawer}
+        hideDrawerTriggers={hideDrawerTriggers}
       />
     </div>
   );
 }
 
 // ═══════════════════════════════════════════════════════════════════════════
-// MAP HUD — interactive tactical telemetry overlay
+// MAP HUD — UN-conference-ready clean glass tactical overlay
 // ═══════════════════════════════════════════════════════════════════════════
 
 function MapHUD({
-  spectralMode, setSpectralMode,
-  mapSource, setMapSource,
-  hasGoogleKey, googleFailed,
+  spectralMode,
+  setSpectralMode,
+  mapSource,
+  setMapSource,
+  hasGoogleKey,
+  googleFailed,
+  onOpenDrawer,
+  hideDrawerTriggers,
 }: {
   spectralMode: boolean;
   setSpectralMode: (v: boolean) => void;
@@ -966,90 +1015,139 @@ function MapHUD({
   setMapSource: (s: 'google' | 'satellite' | 'canvas') => void;
   hasGoogleKey: boolean;
   googleFailed: boolean;
+  onOpenDrawer?: (drawer: 'missions' | 'evidence') => void;
+  hideDrawerTriggers?: boolean;
 }) {
-  const { phase, activeScenario, confidenceScore, viewMode, setViewMode, orbitActive, setOrbitActive } = useSimulationStore();
+  const {
+    phase,
+    activeScenario,
+    confidenceScore,
+    viewMode,
+    setViewMode,
+    orbitActive,
+    setOrbitActive,
+    lensMode,
+    setLensMode,
+    missionTimeSec,
+    ingestedSignalIds,
+    setDossierOpen,
+  } = useSimulationStore();
+
   const isAlert = phase === 'alert_threshold' || phase === 'engagement' || phase === 'impact';
   const hasActive = phase !== 'idle';
 
+  const formatClock = (sec: number) => {
+    const m = Math.floor(sec / 60);
+    const s = Math.floor(sec % 60);
+    return `T+${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+  };
+
   return (
     <>
-      {/* Top Left Diagnostics — z-20 so they sit above other overlays */}
-      <div className="absolute top-3 left-3 font-mono text-[9px] text-terminal-text-dim space-y-0.5 pointer-events-none z-20" style={{ marginLeft: '0px', marginTop: '28px' }}>
-        <div className="text-terminal-green font-bold flex items-center gap-1">
-          <span className="w-1.5 h-1.5 bg-terminal-green rounded-full animate-pulse" />
-          {hasActive ? 'ISR FEED ACTIVE' : 'SYSTEM STANDBY'}
-        </div>
-        {activeScenario && (
-          <>
-            <div>LAT: {activeScenario.location.lat.toFixed(5)}°N</div>
-            <div>LNG: {activeScenario.location.lng.toFixed(5)}°E</div>
-            <div className="text-terminal-blue font-bold uppercase">
-              {viewMode === 'drone' ? 'PLATFORM: MQ-9 LOW RECON' : 'FEED: TACTICAL MAP'}
-            </div>
-          </>
-        )}
+      {/* Subtle Viewfinder Corner Brackets */}
+      <div className="absolute inset-2 pointer-events-none z-10 hidden sm:block">
+        <div className="absolute top-0 left-0 w-4 h-4 border-t-2 border-l-2 border-white/25" />
+        <div className="absolute top-0 right-0 w-4 h-4 border-t-2 border-r-2 border-white/25" />
+        <div className="absolute bottom-0 left-0 w-4 h-4 border-b-2 border-l-2 border-white/25" />
+        <div className="absolute bottom-0 right-0 w-4 h-4 border-b-2 border-r-2 border-white/25" />
       </div>
 
-      {/* Top Right Confidence */}
-      {hasActive && (
-        <div className={clsx(
-          'absolute top-3 right-3 font-mono text-[10px] px-2.5 py-1 rounded border z-10 pointer-events-none font-bold',
-          confidenceScore >= 70
-            ? 'bg-terminal-red-dim/80 border-terminal-red text-terminal-red'
-            : confidenceScore >= 40
-            ? 'bg-terminal-amber-dim/80 border-terminal-amber text-terminal-amber'
-            : 'bg-terminal-green-dim/80 border-terminal-green text-terminal-green'
-        )}>
-          CONF: {confidenceScore.toFixed(0)}%
+      {/* Top Center Plain-English Dual-Lens Switcher */}
+      {hasActive && activeScenario && (
+        <div className="absolute top-2.5 left-1/2 -translate-x-1/2 z-20 flex items-center bg-[#060b14]/92 border border-white/20 rounded-lg p-0.5 shadow-2xl font-mono text-[9.5px] sm:text-[10px] backdrop-blur-md">
+          <button
+            onClick={() => setLensMode('killchain')}
+            className={clsx(
+              'px-2 sm:px-3 py-1 rounded-md font-black uppercase tracking-wider flex items-center gap-1 transition-all cursor-pointer whitespace-nowrap',
+              lensMode === 'killchain'
+                ? 'bg-sky-500/25 text-sky-300 border border-sky-400/60'
+                : 'text-slate-400 hover:text-white'
+            )}
+            title="See what the targeting software displays"
+          >
+            <Crosshair className="w-3 h-3 shrink-0" />
+            <span>AI VIEW</span>
+          </button>
+          <button
+            onClick={() => setLensMode('ground_truth')}
+            className={clsx(
+              'px-2 sm:px-3 py-1 rounded-md font-black uppercase tracking-wider flex items-center gap-1 transition-all cursor-pointer whitespace-nowrap',
+              lensMode === 'ground_truth'
+                ? 'bg-terminal-amber/25 text-amber-300 border border-terminal-amber/75'
+                : 'text-slate-400 hover:text-amber-300'
+            )}
+            title="Reveal the verified human reality on the ground"
+          >
+            <Layers className="w-3 h-3 shrink-0" />
+            <span>REALITY</span>
+          </button>
         </div>
       )}
 
-      {/* Bottom Center Controls */}
-      <div className="absolute bottom-3 left-1/2 -translate-x-1/2 flex items-center gap-2 bg-terminal-panel/90 border border-terminal-border px-3 py-1.5 rounded shadow-2xl font-mono text-[9px] z-10 pointer-events-auto">
-        {/* Map Source Switch */}
-        <div className="flex items-center border border-terminal-border rounded overflow-hidden">
-          {hasGoogleKey && !googleFailed && (
+      {/* Top Right Compact Controls: Evidence Drawer + Hardware Specs + Confidence Pill */}
+      {hasActive && activeScenario && (
+        <div className="absolute top-2.5 right-2.5 flex items-center gap-1.5 z-20 font-mono">
+          {!hideDrawerTriggers && onOpenDrawer && (
             <button
-              onClick={() => setMapSource('google')}
-              className={clsx(
-                'px-2.5 py-1 font-bold uppercase transition-all',
-                mapSource === 'google' ? 'bg-terminal-green text-terminal-bg' : 'text-terminal-text-dim hover:text-terminal-text'
-              )}
-              title="Google Maps Photorealistic 3D"
+              onClick={() => onOpenDrawer('evidence')}
+              className="text-[9.5px] px-2.5 py-1.5 rounded-lg border border-sky-400/40 bg-[#060b14]/90 text-sky-300 hover:bg-sky-500/20 font-bold uppercase flex items-center gap-1 cursor-pointer backdrop-blur-md transition-colors"
+              title="Open live evidence signals & database audit"
             >
-              Google 3D
+              <Radio className="w-3 h-3 animate-pulse" />
+              <span className="hidden md:inline">SIGNALS</span>
+              <span>
+                {ingestedSignalIds.length}/{activeScenario.evidenceSignals.length}
+              </span>
             </button>
           )}
-          <button
-            onClick={() => setMapSource('satellite')}
-            className={clsx(
-              'px-2.5 py-1 font-bold uppercase transition-all',
-              hasGoogleKey && !googleFailed && 'border-l border-terminal-border',
-              mapSource === 'satellite' ? 'bg-terminal-green text-terminal-bg' : 'text-terminal-text-dim hover:text-terminal-text'
-            )}
-            title="Satellite Tactical Feed (MapLibre)"
-          >
-            Satellite
-          </button>
-          <button
-            onClick={() => setMapSource('canvas')}
-            className={clsx(
-              'px-2.5 py-1 font-bold uppercase transition-all border-l border-terminal-border',
-              mapSource === 'canvas' ? 'bg-terminal-green text-terminal-bg' : 'text-terminal-text-dim hover:text-terminal-text'
-            )}
-            title="Tactical 3D Canvas"
-          >
-            Tactical 3D
-          </button>
-        </div>
 
-        {/* View Zoom */}
-        <div className="flex items-center border border-terminal-border rounded overflow-hidden">
+          <button
+            onClick={() => setDossierOpen(true)}
+            className="hidden sm:flex text-[9.5px] px-2.5 py-1.5 rounded-lg border border-white/20 bg-[#060b14]/90 text-slate-200 hover:border-sky-400 hover:text-sky-300 font-bold uppercase items-center gap-1 cursor-pointer backdrop-blur-md transition-colors"
+            title="Inspect documented hardware & AI systems"
+          >
+            <Database className="w-3 h-3" />
+            <span className="hidden lg:inline">SYSTEMS</span>
+          </button>
+
+          <div
+            className={clsx(
+              'hidden sm:block text-[10px] px-2.5 py-1.5 rounded-lg border pointer-events-none font-black backdrop-blur-md',
+              activeScenario.confidenceThreshold <= 0
+                ? 'bg-red-950/85 border-terminal-red text-terminal-red'
+                : confidenceScore >= 70
+                ? 'bg-red-950/85 border-terminal-red text-terminal-red'
+                : confidenceScore >= 40
+                ? 'bg-amber-950/85 border-terminal-amber text-amber-300'
+                : 'bg-emerald-950/85 border-terminal-green text-emerald-300'
+            )}
+          >
+            {activeScenario.confidenceThreshold <= 0 ? 'INDISCRIMINATE' : `AI: ${confidenceScore.toFixed(0)}%`}
+          </div>
+        </div>
+      )}
+
+      {/* Subtle Telemetry Coordinates Strip (Desktop Top-Left below buttons) */}
+      {hasActive && activeScenario && (
+        <div className="hidden md:flex absolute top-14 left-2.5 font-mono text-[9.5px] text-slate-300 items-center gap-2.5 pointer-events-none z-10 bg-[#060b14]/78 px-2.5 py-1 rounded-lg border border-white/10 backdrop-blur-md">
+          <span className="text-emerald-400 font-bold">{formatClock(missionTimeSec)}</span>
+          <span className="text-white/20">|</span>
+          <span>
+            {formatLat(activeScenario.location.lat, 4)} · {formatLng(activeScenario.location.lng, 4)}
+          </span>
+          <span className="text-white/20">|</span>
+          <span className="text-slate-400">{activeScenario.theater}</span>
+        </div>
+      )}
+
+      {/* Compact Camera Controls Pill (Top-Right Below Header — Never Collides With Story Dock!) */}
+      <div className="hidden sm:flex absolute top-14 right-2.5 flex-col gap-1 z-20 font-mono text-[9px] pointer-events-auto">
+        <div className="flex items-center bg-[#060b14]/88 border border-white/15 rounded-lg overflow-hidden backdrop-blur-md">
           <button
             onClick={() => setViewMode('satellite')}
             className={clsx(
-              'px-2.5 py-1 font-bold uppercase transition-all',
-              viewMode === 'satellite' ? 'bg-terminal-blue text-terminal-bg' : 'text-terminal-text-dim hover:text-terminal-text'
+              'px-2 py-1 font-bold uppercase cursor-pointer transition-colors',
+              viewMode === 'satellite' ? 'bg-sky-500 text-slate-950' : 'text-slate-300 hover:text-white'
             )}
           >
             Wide
@@ -1057,47 +1155,47 @@ function MapHUD({
           <button
             onClick={() => setViewMode('drone')}
             className={clsx(
-              'px-2.5 py-1 font-bold uppercase transition-all flex items-center gap-1 border-l border-terminal-border',
-              viewMode === 'drone' ? 'bg-terminal-blue text-terminal-bg' : 'text-terminal-text-dim hover:text-terminal-text'
+              'px-2 py-1 font-bold uppercase flex items-center gap-1 border-l border-white/15 cursor-pointer transition-colors',
+              viewMode === 'drone' ? 'bg-sky-500 text-slate-950' : 'text-slate-300 hover:text-white'
             )}
           >
-            <ZoomIn className="w-3 h-3" /> Drone POV
+            <ZoomIn className="w-3 h-3" /> Close
           </button>
+          <button
+            onClick={() => setOrbitActive(!orbitActive)}
+            className={clsx(
+              'px-2 py-1 font-bold uppercase flex items-center gap-1 border-l border-white/15 cursor-pointer transition-colors',
+              orbitActive ? 'text-emerald-400 bg-emerald-950/60' : 'text-slate-400 hover:text-white'
+            )}
+            title="Toggle smooth orbital pan"
+          >
+            <Orbit className="w-3 h-3" />
+          </button>
+          <button
+            onClick={() => setSpectralMode(!spectralMode)}
+            className={clsx(
+              'px-2 py-1 font-bold uppercase flex items-center gap-1 border-l border-white/15 cursor-pointer transition-colors',
+              spectralMode ? 'text-amber-300 bg-amber-950/60' : 'text-slate-400 hover:text-white'
+            )}
+            title="Toggle night/EO-IR tint"
+          >
+            <Eye className="w-3 h-3" />
+          </button>
+          {hasGoogleKey && !googleFailed && (
+            <button
+              onClick={() => setMapSource(mapSource === 'google' ? 'satellite' : 'google')}
+              className="px-2 py-1 font-bold uppercase border-l border-white/15 text-slate-300 hover:text-white cursor-pointer"
+            >
+              {mapSource === 'google' ? 'SAT' : 'G3D'}
+            </button>
+          )}
         </div>
-
-        {/* Orbit Toggle */}
-        <button
-          onClick={() => setOrbitActive(!orbitActive)}
-          className={clsx(
-            'px-2.5 py-1 border rounded font-bold uppercase flex items-center gap-1 transition-all',
-            orbitActive ? 'bg-terminal-green-dim border-terminal-green text-terminal-green' : 'border-terminal-border text-terminal-text-dim hover:text-terminal-text'
-          )}
-          title="Auto-Orbit"
-        >
-          <Orbit className={clsx('w-3.5 h-3.5', orbitActive && 'animate-spin')} style={{ animationDuration: '6s' }} /> Orbit
-        </button>
-
-        {/* Spectral Mode */}
-        <button
-          onClick={() => setSpectralMode(!spectralMode)}
-          className={clsx(
-            'px-2.5 py-1 border rounded font-bold uppercase flex items-center gap-1 transition-all',
-            spectralMode ? 'bg-terminal-amber-dim border-terminal-amber text-terminal-amber' : 'border-terminal-border text-terminal-text-dim hover:text-terminal-text'
-          )}
-        >
-          <Eye className="w-3.5 h-3.5" /> Spectral
-        </button>
       </div>
 
-      {/* Alert border flash */}
+      {/* Alert border pulse */}
       {isAlert && (
-        <div className="absolute inset-0 border-2 border-terminal-red pointer-events-none animate-pulse-red rounded-none" />
+        <div className="absolute inset-0 border-2 border-terminal-red pointer-events-none animate-pulse-red" />
       )}
-
-      {/* Bottom disclaimer */}
-      <div className="absolute bottom-2 left-3 font-mono text-[7.5px] text-terminal-text-faint pointer-events-none uppercase tracking-widest">
-        UN // STOP KILLER ROBOTS CAMPAIGN INCIDENT SIMULATOR v2.5.0
-      </div>
     </>
   );
 }

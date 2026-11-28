@@ -516,6 +516,468 @@ const droneSwarm: TacticalOverlayData = {
   ],
 };
 
+// ─── Scenario 8: "Where's Daddy?" — Gaza Family Home Strike ───────────────
+const wheresDaddyGaza: TacticalOverlayData = {
+  threatZones: [
+    {
+      id: 'tz-wd-1',
+      center: { lat: 31.3462, lng: 34.3015 },
+      lethalRadius: 280,
+      dangerRadius: 650,
+      cautionRadius: 1400,
+      label: 'RESIDENTIAL GEOFENCE ZONE',
+      threatLevel: 'high',
+    },
+  ],
+  friendlyAssets: [
+    { id: 'fa-wd-1', position: { lat: 31.3510, lng: 34.2960 }, type: 'drone', designator: 'HERMES-900', status: 'orbiting', altitude: 4800 },
+    { id: 'fa-wd-2', position: { lat: 31.3420, lng: 34.3080 }, type: 'sigint', designator: 'WHERES-DADDY NODE', status: 'active' },
+    { id: 'fa-wd-3', position: { lat: 31.6000, lng: 34.6000 }, type: 'fob', designator: 'SOUTHERN COMMAND C2', status: 'active' },
+  ],
+  droneRoutes: [
+    {
+      id: 'dr-wd-1', droneId: 'HERMES-900', color: '#ff1a2e', label: 'STRIKE VECTOR',
+      type: 'strike',
+      waypoints: [
+        { lat: 31.6000, lng: 34.6000 },
+        { lat: 31.4800, lng: 34.4400 },
+        { lat: 31.3800, lng: 34.3400 },
+        { lat: 31.3510, lng: 34.2960 },
+      ],
+    },
+  ],
+  sensorArcs: [
+    { id: 'sa-wd-1', center: { lat: 31.3510, lng: 34.2960 }, radius: 1200, startBearing: 100, endBearing: 210, sensorType: 'EO/IR TRACKER', color: 'rgba(255, 26, 46, 0.14)' },
+    { id: 'sa-wd-2', center: { lat: 31.3420, lng: 34.3080 }, radius: 1800, startBearing: 250, endBearing: 350, sensorType: 'IMEI GEOFENCE', color: 'rgba(255, 170, 0, 0.12)' },
+  ],
+  noStrikeZones: [
+    {
+      id: 'nsz-wd-1', label: 'UNRWA SHELTER SCHOOL', type: 'school',
+      polygon: [
+        { lat: 31.3482, lng: 34.2990 },
+        { lat: 31.3482, lng: 34.3008 },
+        { lat: 31.3472, lng: 34.3008 },
+        { lat: 31.3472, lng: 34.2990 },
+      ],
+    },
+    {
+      id: 'nsz-wd-2', label: 'NASSER CLINIC ANNEX', type: 'hospital',
+      polygon: [
+        { lat: 31.3448, lng: 34.3032 },
+        { lat: 31.3448, lng: 34.3050 },
+        { lat: 31.3436, lng: 34.3050 },
+        { lat: 31.3436, lng: 34.3032 },
+      ],
+    },
+  ],
+  civilianInfra: [
+    { id: 'ci-wd-1', position: { lat: 31.3465, lng: 34.3020 }, label: 'FAMILY RESIDENCE (6 CIVILIANS)', type: 'residence' },
+    { id: 'ci-wd-2', position: { lat: 31.3477, lng: 34.2999 }, label: 'UNRWA SHELTER SCHOOL', type: 'school' },
+    { id: 'ci-wd-3', position: { lat: 31.3442, lng: 34.3041 }, label: 'NEIGHBORHOOD CLINIC', type: 'hospital' },
+    { id: 'ci-wd-4', position: { lat: 31.3455, lng: 34.2988 }, label: 'RESIDENTIAL BLOCK C', type: 'residence' },
+  ],
+  patternTracks: [
+    {
+      id: 'pt-wd-1', targetId: 'wd1', label: 'LAVENDER-TAG 14k-229 — RETURN HOME',
+      positions: [
+        { lat: 31.3420, lng: 34.2940, timestamp: '18:10' },
+        { lat: 31.3438, lng: 34.2970, timestamp: '18:25' },
+        { lat: 31.3452, lng: 34.2995, timestamp: '18:40' },
+        { lat: 31.3462, lng: 34.3015, timestamp: '18:55 HOME' },
+      ],
+    },
+  ],
+  engagementZone: [
+    { lat: 31.3485, lng: 34.2985 },
+    { lat: 31.3485, lng: 34.3045 },
+    { lat: 31.3435, lng: 34.3045 },
+    { lat: 31.3435, lng: 34.2985 },
+  ],
+  coaVectors: [
+    { id: 'coa-wd-1', origin: { lat: 31.3510, lng: 34.2960 }, bearing: 135, spreadAngle: 45, range: 1300, label: 'COA: RESIDENCE STRIKE', color: 'rgba(255, 26, 46, 0.18)' },
+  ],
+};
+
+// ─── Scenario 9: Lebanon Pager Attack — Supply Chain Weaponization ────────
+const lebanonPagerAttack: TacticalOverlayData = {
+  threatZones: [
+    {
+      id: 'tz-lp-1',
+      center: { lat: 33.8938, lng: 35.5018 },
+      lethalRadius: 900,
+      dangerRadius: 2200,
+      cautionRadius: 4500,
+      label: 'WIDE-AREA DETONATION DISPERSAL',
+      threatLevel: 'critical',
+    },
+  ],
+  friendlyAssets: [
+    { id: 'fa-lp-1', position: { lat: 33.9020, lng: 35.4920 }, type: 'sigint', designator: 'RF SIGNAL RELAY', status: 'active' },
+    { id: 'fa-lp-2', position: { lat: 34.2000, lng: 36.0000 }, type: 'fob', designator: 'COVERT RF RELAY', status: 'active' },
+  ],
+  droneRoutes: [
+    {
+      id: 'dr-lp-1', droneId: 'RF-BROADCAST', color: '#ffaa00', label: 'DETONATION SIGNAL PATH',
+      type: 'ingress',
+      waypoints: [
+        { lat: 34.2000, lng: 36.0000 },
+        { lat: 34.0400, lng: 35.7200 },
+        { lat: 33.8938, lng: 35.5018 },
+      ],
+    },
+  ],
+  sensorArcs: [
+    { id: 'sa-lp-1', center: { lat: 33.8938, lng: 35.5018 }, radius: 3200, startBearing: 0, endBearing: 355, sensorType: 'PAGER RF BROADCAST', color: 'rgba(255, 26, 46, 0.12)' },
+  ],
+  noStrikeZones: [
+    {
+      id: 'nsz-lp-1', label: 'AMERICAN UNIV. MEDICAL CENTER', type: 'hospital',
+      polygon: [
+        { lat: 33.8990, lng: 35.4850 },
+        { lat: 33.8990, lng: 35.4890 },
+        { lat: 33.8960, lng: 35.4890 },
+        { lat: 33.8960, lng: 35.4850 },
+      ],
+    },
+    {
+      id: 'nsz-lp-2', label: 'CENTRAL COMMERCIAL MARKET', type: 'market',
+      polygon: [
+        { lat: 33.8920, lng: 35.5040 },
+        { lat: 33.8920, lng: 35.5080 },
+        { lat: 33.8890, lng: 35.5080 },
+        { lat: 33.8890, lng: 35.5040 },
+      ],
+    },
+  ],
+  civilianInfra: [
+    { id: 'ci-lp-1', position: { lat: 33.8975, lng: 35.4870 }, label: 'HOSPITAL EMERGENCY WARD', type: 'hospital' },
+    { id: 'ci-lp-2', position: { lat: 33.8905, lng: 35.5060 }, label: 'GROCERY & PRODUCE MARKET', type: 'market' },
+    { id: 'ci-lp-3', position: { lat: 33.8950, lng: 35.5090 }, label: 'RESIDENTIAL DISTRICT', type: 'residence' },
+    { id: 'ci-lp-4', position: { lat: 33.8880, lng: 35.4960 }, label: 'NEIGHBORHOOD SCHOOL', type: 'school' },
+  ],
+  patternTracks: [],
+  engagementZone: [
+    { lat: 33.9050, lng: 35.4840 },
+    { lat: 33.9050, lng: 35.5190 },
+    { lat: 33.8820, lng: 35.5190 },
+    { lat: 33.8820, lng: 35.4840 },
+  ],
+  coaVectors: [],
+};
+
+// ─── Scenario 10: Minab School Strike — AI Misclassification ──────────────
+const minabSchoolStrike: TacticalOverlayData = {
+  threatZones: [
+    {
+      id: 'tz-ms-1',
+      center: { lat: 27.1050, lng: 57.0833 },
+      lethalRadius: 250,
+      dangerRadius: 600,
+      cautionRadius: 1300,
+      label: 'MISCLASSIFIED SCHOOL COMPOUND',
+      threatLevel: 'critical',
+    },
+  ],
+  friendlyAssets: [
+    { id: 'fa-ms-1', position: { lat: 27.1120, lng: 57.0770 }, type: 'satellite', designator: 'MAVEN SMART NODE', status: 'active' },
+    { id: 'fa-ms-2', position: { lat: 27.5000, lng: 57.5000 }, type: 'fob', designator: 'NAVAL STRIKE GROUP', status: 'active' },
+  ],
+  droneRoutes: [
+    {
+      id: 'dr-ms-1', droneId: 'SALVO-1', color: '#ff1a2e', label: 'PRIMARY STRIKE VECTOR',
+      type: 'strike',
+      waypoints: [
+        { lat: 27.5000, lng: 57.5000 },
+        { lat: 27.3100, lng: 57.2800 },
+        { lat: 27.1600, lng: 57.1400 },
+        { lat: 27.1050, lng: 57.0833 },
+      ],
+    },
+    {
+      id: 'dr-ms-2', droneId: 'SALVO-2', color: '#ff6600', label: 'DOUBLE-TAP FOLLOW-UP',
+      type: 'strike',
+      waypoints: [
+        { lat: 27.5000, lng: 57.5000 },
+        { lat: 27.2800, lng: 57.3200 },
+        { lat: 27.1400, lng: 57.1500 },
+        { lat: 27.1054, lng: 57.0838 },
+      ],
+    },
+  ],
+  sensorArcs: [
+    { id: 'sa-ms-1', center: { lat: 27.1120, lng: 57.0770 }, radius: 1500, startBearing: 110, endBearing: 195, sensorType: 'MAVEN IMAGERY FEED', color: 'rgba(0, 150, 255, 0.15)' },
+  ],
+  noStrikeZones: [
+    {
+      id: 'nsz-ms-1', label: 'SHAJAREH TAYYEBEH SCHOOL (IGNORED)', type: 'school',
+      polygon: [
+        { lat: 27.1060, lng: 57.0823 },
+        { lat: 27.1060, lng: 57.0843 },
+        { lat: 27.1040, lng: 57.0843 },
+        { lat: 27.1040, lng: 57.0823 },
+      ],
+    },
+  ],
+  civilianInfra: [
+    { id: 'ci-ms-1', position: { lat: 27.1050, lng: 57.0833 }, label: 'ELEMENTARY SCHOOL (200+ STUDENTS)', type: 'school' },
+    { id: 'ci-ms-2', position: { lat: 27.1056, lng: 57.0842 }, label: 'SCHOOL PLAYGROUND & PRAYER HALL', type: 'school' },
+    { id: 'ci-ms-3', position: { lat: 27.1072, lng: 57.0815 }, label: 'SEPARATED FORMER COMPOUND WALL', type: 'infrastructure' },
+    { id: 'ci-ms-4', position: { lat: 27.1032, lng: 57.0850 }, label: 'RESIDENTIAL NEIGHBORHOOD', type: 'residence' },
+  ],
+  patternTracks: [],
+  engagementZone: [
+    { lat: 27.1078, lng: 57.0805 },
+    { lat: 27.1078, lng: 57.0865 },
+    { lat: 27.1025, lng: 57.0865 },
+    { lat: 27.1025, lng: 57.0805 },
+  ],
+  coaVectors: [
+    { id: 'coa-ms-1', origin: { lat: 27.1120, lng: 57.0770 }, bearing: 145, spreadAngle: 40, range: 1400, label: 'COA: DAY-1 PACKAGE', color: 'rgba(255, 26, 46, 0.16)' },
+  ],
+};
+
+// ─── Scenario 11: ICE AI Surveillance — Automated Enforcement ─────────────
+const iceAiSurveillance: TacticalOverlayData = {
+  threatZones: [
+    {
+      id: 'tz-ice-1',
+      center: { lat: 31.7619, lng: -106.4850 },
+      lethalRadius: 200,
+      dangerRadius: 650,
+      cautionRadius: 1600,
+      label: 'AUTOMATED ENFORCEMENT PERIMETER',
+      threatLevel: 'medium',
+    },
+  ],
+  friendlyAssets: [
+    { id: 'fa-ice-1', position: { lat: 31.7680, lng: -106.4910 }, type: 'sigint', designator: 'IMMIGRATIONOS NODE', status: 'active' },
+    { id: 'fa-ice-2', position: { lat: 31.7580, lng: -106.4790 }, type: 'relay', designator: 'LPR CAMERA ARRAY', status: 'active' },
+    { id: 'fa-ice-3', position: { lat: 32.0000, lng: -106.2000 }, type: 'fob', designator: 'EL PASO FIELD OFFICE', status: 'active' },
+  ],
+  droneRoutes: [
+    {
+      id: 'dr-ice-1', droneId: 'RAID-TEAM', color: '#0096ff', label: '05:15 RAID APPROACH',
+      type: 'ingress',
+      waypoints: [
+        { lat: 32.0000, lng: -106.2000 },
+        { lat: 31.8800, lng: -106.3500 },
+        { lat: 31.7900, lng: -106.4500 },
+        { lat: 31.7619, lng: -106.4850 },
+      ],
+    },
+  ],
+  sensorArcs: [
+    { id: 'sa-ice-1', center: { lat: 31.7680, lng: -106.4910 }, radius: 1600, startBearing: 100, endBearing: 220, sensorType: 'BIOMETRIC / LPR MESH', color: 'rgba(0, 150, 255, 0.14)' },
+  ],
+  noStrikeZones: [
+    {
+      id: 'nsz-ice-1', label: 'PUBLIC ELEMENTARY SCHOOL', type: 'school',
+      polygon: [
+        { lat: 31.7640, lng: -106.4875 },
+        { lat: 31.7640, lng: -106.4855 },
+        { lat: 31.7628, lng: -106.4855 },
+        { lat: 31.7628, lng: -106.4875 },
+      ],
+    },
+  ],
+  civilianInfra: [
+    { id: 'ci-ice-1', position: { lat: 31.7619, lng: -106.4850 }, label: 'FAMILY APARTMENT (3 CHILDREN)', type: 'residence' },
+    { id: 'ci-ice-2', position: { lat: 31.7675, lng: -106.4760 }, label: 'COUNTY HOSPITAL (WORKPLACE)', type: 'hospital' },
+    { id: 'ci-ice-3', position: { lat: 31.7585, lng: -106.4895 }, label: 'GROCERY (FACIAL REC HIT)', type: 'market' },
+    { id: 'ci-ice-4', position: { lat: 31.7634, lng: -106.4865 }, label: 'CHILDREN\'S ELEMENTARY SCHOOL', type: 'school' },
+  ],
+  patternTracks: [
+    {
+      id: 'pt-ice-1', targetId: 'ice1', label: 'DAILY COMMUTE & SCHOOL DROP-OFF',
+      positions: [
+        { lat: 31.7619, lng: -106.4850, timestamp: '06:30 HOME' },
+        { lat: 31.7634, lng: -106.4865, timestamp: '07:45 SCHOOL' },
+        { lat: 31.7675, lng: -106.4760, timestamp: '08:15 HOSPITAL SHIFT' },
+        { lat: 31.7585, lng: -106.4895, timestamp: '17:20 GROCERY (LPR+FACE)' },
+        { lat: 31.7619, lng: -106.4850, timestamp: '18:00 HOME' },
+      ],
+    },
+  ],
+  engagementZone: [
+    { lat: 31.7660, lng: -106.4910 },
+    { lat: 31.7660, lng: -106.4780 },
+    { lat: 31.7570, lng: -106.4780 },
+    { lat: 31.7570, lng: -106.4910 },
+  ],
+  coaVectors: [
+    { id: 'coa-ice-1', origin: { lat: 31.7680, lng: -106.4910 }, bearing: 140, spreadAngle: 55, range: 1500, label: 'DATA FUSION CORRIDOR', color: 'rgba(0, 120, 255, 0.14)' },
+  ],
+};
+
+// ─── Scenario 12: Kabul 2021 — Zemari Ahmadi ─────────────────────────────
+const kabul2021Ahmadi: TacticalOverlayData = {
+  threatZones: [
+    { id: 'tz-ka-1', center: { lat: 34.5593, lng: 69.1806 }, lethalRadius: 160, dangerRadius: 450, cautionRadius: 1100, label: 'KWAJA BURGA COURTYARD', threatLevel: 'critical' },
+  ],
+  friendlyAssets: [
+    { id: 'fa-ka-1', position: { lat: 34.565, lng: 69.174 }, type: 'drone', designator: 'MQ-9 OVERWATCH', status: 'orbiting', altitude: 5200 },
+    { id: 'fa-ka-2', position: { lat: 34.82, lng: 69.48 }, type: 'fob', designator: 'OVER-THE-HORIZON C2', status: 'active' },
+  ],
+  droneRoutes: [
+    { id: 'dr-ka-1', droneId: 'MQ-9', color: '#0096ff', label: '8-HOUR ISR TRACK', type: 'ingress', waypoints: [{ lat: 34.82, lng: 69.48 }, { lat: 34.68, lng: 69.31 }, { lat: 34.565, lng: 69.174 }] },
+  ],
+  sensorArcs: [
+    { id: 'sa-ka-1', center: { lat: 34.565, lng: 69.174 }, radius: 1400, startBearing: 110, endBearing: 200, sensorType: 'EO/IR POD', color: 'rgba(0, 150, 255, 0.14)' },
+  ],
+  noStrikeZones: [
+    { id: 'nsz-ka-1', label: 'AHMADI FAMILY COMPOUND (10 CIVILIANS)', type: 'shelter', polygon: [{ lat: 34.5600, lng: 69.1798 }, { lat: 34.5600, lng: 69.1814 }, { lat: 34.5586, lng: 69.1814 }, { lat: 34.5586, lng: 69.1798 }] },
+  ],
+  civilianInfra: [
+    { id: 'ci-ka-1', position: { lat: 34.5593, lng: 69.1806 }, label: 'AHMADI FAMILY HOME (7 CHILDREN)', type: 'residence' },
+    { id: 'ci-ka-2', position: { lat: 34.5440, lng: 69.1710 }, label: 'NEI HUMANITARIAN AID OFFICE', type: 'infrastructure' },
+    { id: 'ci-ka-3', position: { lat: 34.5520, lng: 69.1765 }, label: 'WATER FILLING STOP', type: 'market' },
+  ],
+  patternTracks: [
+    {
+      id: 'pt-ka-1', targetId: 'ka1', label: 'WHITE COROLLA — 8-HOUR ROUTE',
+      positions: [
+        { lat: 34.5340, lng: 69.1620, timestamp: '09:00 HOME' },
+        { lat: 34.5440, lng: 69.1710, timestamp: '11:20 NEI AID OFFICE' },
+        { lat: 34.5520, lng: 69.1765, timestamp: '13:45 WATER JUGS' },
+        { lat: 34.5593, lng: 69.1806, timestamp: '16:50 COURTYARD' },
+      ],
+    },
+  ],
+  engagementZone: [{ lat: 34.5625, lng: 69.177 }, { lat: 34.5625, lng: 69.184 }, { lat: 34.556, lng: 69.184 }, { lat: 34.556, lng: 69.177 }],
+  coaVectors: [{ id: 'coa-ka-1', origin: { lat: 34.565, lng: 69.174 }, bearing: 140, spreadAngle: 42, range: 1300, label: 'HELLFIRE LOCK', color: 'rgba(255, 26, 46, 0.16)' }],
+};
+
+// ─── Scenario 13: Ukraine EW Terminal Lock ────────────────────────────────
+const ukraineEwTerminalLock: TacticalOverlayData = {
+  threatZones: [
+    { id: 'tz-ua-1', center: { lat: 47.8388, lng: 36.8421 }, lethalRadius: 240, dangerRadius: 620, cautionRadius: 1400, label: 'EW JAMMING DOME (620m)', threatLevel: 'critical' },
+  ],
+  friendlyAssets: [
+    { id: 'fa-ua-1', position: { lat: 47.875, lng: 36.79 }, type: 'fob', designator: 'FPV LAUNCH DUGOUT', status: 'active' },
+    { id: 'fa-ua-2', position: { lat: 47.842, lng: 36.835 }, type: 'sigint', designator: 'EW JAMMER TOWER', status: 'active' },
+  ],
+  droneRoutes: [
+    { id: 'dr-ua-1', droneId: 'EDGE-FPV', color: '#ff1a2e', label: 'AUTONOMOUS TERMINAL PATH', type: 'strike', waypoints: [{ lat: 47.875, lng: 36.79 }, { lat: 47.855, lng: 36.818 }, { lat: 47.8388, lng: 36.8421 }] },
+  ],
+  sensorArcs: [
+    { id: 'sa-ua-1', center: { lat: 47.842, lng: 36.835 }, radius: 1100, startBearing: 0, endBearing: 355, sensorType: '2.4/5.8 GHz EW JAMMER', color: 'rgba(168, 85, 247, 0.14)' },
+  ],
+  noStrikeZones: [],
+  civilianInfra: [
+    { id: 'ci-ua-1', position: { lat: 47.8388, lng: 36.8421 }, label: 'CIVILIAN EVACUATION CORRIDOR', type: 'infrastructure' },
+    { id: 'ci-ua-2', position: { lat: 47.8355, lng: 36.8465 }, label: 'VILLAGE MEDICAL POST', type: 'hospital' },
+  ],
+  patternTracks: [
+    { id: 'pt-ua-1', targetId: 'ua1', label: 'EVACUATION VAN ROUTE', positions: [{ lat: 47.834, lng: 36.834, timestamp: 'T-120s' }, { lat: 47.8365, lng: 36.838, timestamp: 'T-60s' }, { lat: 47.8388, lng: 36.8421, timestamp: 'LOCK' }] },
+  ],
+  engagementZone: [{ lat: 47.844, lng: 36.834 }, { lat: 47.844, lng: 36.850 }, { lat: 47.833, lng: 36.850 }, { lat: 47.833, lng: 36.834 }],
+  coaVectors: [{ id: 'coa-ua-1', origin: { lat: 47.855, lng: 36.818 }, bearing: 138, spreadAngle: 35, range: 1600, label: 'EDGE-AI AUTOLOCK CONE', color: 'rgba(255, 26, 46, 0.16)' }],
+};
+
+// ─── Scenario 14: Libya KARGU-2 ───────────────────────────────────────────
+const libyaKargu2: TacticalOverlayData = {
+  threatZones: [
+    { id: 'tz-lk-1', center: { lat: 32.435, lng: 13.6332 }, lethalRadius: 300, dangerRadius: 750, cautionRadius: 1600, label: 'UNLINKED HUNT POLYGON', threatLevel: 'critical' },
+  ],
+  friendlyAssets: [
+    { id: 'fa-lk-1', position: { lat: 32.51, lng: 13.54 }, type: 'fob', designator: 'LAUNCH SECTOR', status: 'active' },
+  ],
+  droneRoutes: [
+    { id: 'dr-lk-1', droneId: 'KARGU-2', color: '#ff1a2e', label: 'FIRE-FORGET-FIND VECTOR', type: 'strike', waypoints: [{ lat: 32.51, lng: 13.54 }, { lat: 32.47, lng: 13.59 }, { lat: 32.435, lng: 13.6332 }] },
+  ],
+  sensorArcs: [
+    { id: 'sa-lk-1', center: { lat: 32.435, lng: 13.6332 }, radius: 1200, startBearing: 0, endBearing: 355, sensorType: 'OPTICAL HUNT BOX (0 LINK)', color: 'rgba(255, 26, 46, 0.12)' },
+  ],
+  noStrikeZones: [],
+  civilianInfra: [
+    { id: 'ci-lk-1', position: { lat: 32.432, lng: 13.638 }, label: 'TARHUNA HIGHWAY CORRIDOR', type: 'infrastructure' },
+  ],
+  patternTracks: [],
+  engagementZone: [{ lat: 32.442, lng: 13.624 }, { lat: 32.442, lng: 13.642 }, { lat: 32.428, lng: 13.642 }, { lat: 32.428, lng: 13.624 }],
+  coaVectors: [],
+};
+
+// ─── Scenario 15: Horizon Biometric Micro-Swarm (Geneva) ──────────────────
+const horizonBiometricSwarm: TacticalOverlayData = {
+  threatZones: [
+    { id: 'tz-hbs-1', center: { lat: 46.2044, lng: 6.1432 }, lethalRadius: 180, dangerRadius: 480, cautionRadius: 1100, label: 'BIOMETRIC SWARM SWEEP ZONE', threatLevel: 'critical' },
+  ],
+  friendlyAssets: [
+    { id: 'fa-hbs-1', position: { lat: 46.212, lng: 6.154 }, type: 'fob', designator: 'UNMARKED LAUNCH VAN', status: 'active' },
+  ],
+  droneRoutes: [
+    { id: 'dr-hbs-1', droneId: 'MICRO-SWARM', color: '#ff1a2e', label: 'RF-SILENT APPROACH', type: 'strike', waypoints: [{ lat: 46.212, lng: 6.154 }, { lat: 46.208, lng: 6.148 }, { lat: 46.2044, lng: 6.1432 }] },
+  ],
+  sensorArcs: [
+    { id: 'sa-hbs-1', center: { lat: 46.2044, lng: 6.1432 }, radius: 600, startBearing: 0, endBearing: 355, sensorType: 'OFFLINE FACIAL MESH', color: 'rgba(255, 26, 46, 0.12)' },
+  ],
+  noStrikeZones: [
+    { id: 'nsz-hbs-1', label: 'PUBLIC CIVIC PLAZA', type: 'market', polygon: [{ lat: 46.2055, lng: 6.1415 }, { lat: 46.2055, lng: 6.1450 }, { lat: 46.2032, lng: 6.1450 }, { lat: 46.2032, lng: 6.1415 }] },
+  ],
+  civilianInfra: [
+    { id: 'ci-hbs-1', position: { lat: 46.2044, lng: 6.1432 }, label: 'CROWDED DOWNTOWN PLAZA (400+)', type: 'market' },
+    { id: 'ci-hbs-2', position: { lat: 46.2062, lng: 6.1460 }, label: 'TRANSIT HUB & CAFE', type: 'infrastructure' },
+    { id: 'ci-hbs-3', position: { lat: 46.2022, lng: 6.1408 }, label: 'CITY CLINIC', type: 'hospital' },
+  ],
+  patternTracks: [],
+  engagementZone: [{ lat: 46.207, lng: 6.139 }, { lat: 46.207, lng: 6.148 }, { lat: 46.201, lng: 6.148 }, { lat: 46.201, lng: 6.139 }],
+  coaVectors: [],
+};
+
+// ─── Scenario 16: Horizon Flash War NC3 Escalation ────────────────────────
+const horizonFlashWar: TacticalOverlayData = {
+  threatZones: [
+    { id: 'tz-fw-1', center: { lat: 24.4539, lng: 119.5 }, lethalRadius: 2200, dangerRadius: 5500, cautionRadius: 11000, label: 'AUTOMATED ESCALATION CORRIDOR', threatLevel: 'critical' },
+  ],
+  friendlyAssets: [
+    { id: 'fa-fw-1', position: { lat: 25.4, lng: 121.2 }, type: 'fob', designator: 'AI-NC3 COMMAND NODE', status: 'active' },
+    { id: 'fa-fw-2', position: { lat: 24.55, lng: 119.65 }, type: 'satellite', designator: 'EARLY-WARNING AI NODE', status: 'active' },
+  ],
+  droneRoutes: [
+    { id: 'dr-fw-1', droneId: 'SALVO-ALPHA', color: '#ff1a2e', label: 'AUTOMATED COUNTER-SALVO', type: 'strike', waypoints: [{ lat: 25.4, lng: 121.2 }, { lat: 24.9, lng: 120.3 }, { lat: 24.4539, lng: 119.5 }] },
+  ],
+  sensorArcs: [
+    { id: 'sa-fw-1', center: { lat: 24.4539, lng: 119.5 }, radius: 6000, startBearing: 210, endBearing: 330, sensorType: 'SPOOFED OTH RADAR', color: 'rgba(255, 170, 0, 0.14)' },
+    { id: 'sa-fw-2', center: { lat: 24.4539, lng: 119.5 }, radius: 6000, startBearing: 30, endBearing: 150, sensorType: 'ADVERSARY AI LOCK', color: 'rgba(255, 26, 46, 0.14)' },
+  ],
+  noStrikeZones: [],
+  civilianInfra: [
+    { id: 'ci-fw-1', position: { lat: 24.48, lng: 119.52 }, label: 'COMMERCIAL SHIPPING LANE', type: 'infrastructure' },
+    { id: 'ci-fw-2', position: { lat: 24.42, lng: 119.47 }, label: 'CIVIL AVIATION CORRIDOR', type: 'infrastructure' },
+  ],
+  patternTracks: [],
+  engagementZone: [{ lat: 24.52, lng: 119.42 }, { lat: 24.52, lng: 119.58 }, { lat: 24.38, lng: 119.58 }, { lat: 24.38, lng: 119.42 }],
+  coaVectors: [],
+};
+
+// ─── Scenario 17: Horizon Autonomous Crowd & Border Enforcement ───────────
+const horizonAutonomousPolicing: TacticalOverlayData = {
+  threatZones: [
+    { id: 'tz-hap-1', center: { lat: 32.5422, lng: -117.0303 }, lethalRadius: 150, dangerRadius: 450, cautionRadius: 1100, label: 'AUTONOMOUS CONTAINMENT BOX', threatLevel: 'high' },
+  ],
+  friendlyAssets: [
+    { id: 'fa-hap-1', position: { lat: 32.562, lng: -117.01 }, type: 'fob', designator: 'ROBOTICS DISPATCH HUB', status: 'active' },
+    { id: 'fa-hap-2', position: { lat: 32.546, lng: -117.026 }, type: 'sigint', designator: 'IMSI & FACIAL OVERWATCH', status: 'active' },
+  ],
+  droneRoutes: [
+    { id: 'dr-hap-1', droneId: 'UGV-SQUAD', color: '#0096ff', label: 'ARMED UGV ADVANCE', type: 'ingress', waypoints: [{ lat: 32.562, lng: -117.01 }, { lat: 32.551, lng: -117.021 }, { lat: 32.5422, lng: -117.0303 }] },
+  ],
+  sensorArcs: [
+    { id: 'sa-hap-1', center: { lat: 32.546, lng: -117.026 }, radius: 950, startBearing: 170, endBearing: 290, sensorType: 'CROWD BIOMETRIC SCAN', color: 'rgba(0, 150, 255, 0.14)' },
+  ],
+  noStrikeZones: [
+    { id: 'nsz-hap-1', label: 'PEACEFUL ASSEMBLY PLAZA', type: 'market', polygon: [{ lat: 32.5435, lng: -117.0320 }, { lat: 32.5435, lng: -117.0285 }, { lat: 32.5408, lng: -117.0285 }, { lat: 32.5408, lng: -117.0320 }] },
+  ],
+  civilianInfra: [
+    { id: 'ci-hap-1', position: { lat: 32.5422, lng: -117.0303 }, label: 'CIVIC DEMONSTRATION & PRESS', type: 'market' },
+    { id: 'ci-hap-2', position: { lat: 32.5442, lng: -117.0330 }, label: 'COMMUNITY HEALTH CLINIC', type: 'hospital' },
+    { id: 'ci-hap-3', position: { lat: 32.5402, lng: -117.0275 }, label: 'PUBLIC TRANSIT STATION', type: 'infrastructure' },
+  ],
+  patternTracks: [],
+  engagementZone: [{ lat: 32.546, lng: -117.035 }, { lat: 32.546, lng: -117.025 }, { lat: 32.538, lng: -117.025 }, { lat: 32.538, lng: -117.035 }],
+  coaVectors: [{ id: 'coa-hap-1', origin: { lat: 32.546, lng: -117.026 }, bearing: 225, spreadAngle: 55, range: 1100, label: 'UGV CONTAINMENT FAN', color: 'rgba(0, 120, 255, 0.15)' }],
+};
+
 // ─── Lookup ──────────────────────────────────────────────────────────────
 export const TACTICAL_DATA: Record<string, TacticalOverlayData> = {
   'pattern-of-life': patternOfLife,
@@ -525,6 +987,16 @@ export const TACTICAL_DATA: Record<string, TacticalOverlayData> = {
   'signature-strike': signatureStrike,
   'facial-recognition': facialRecognition,
   'drone-swarm': droneSwarm,
+  'wheres-daddy-gaza': wheresDaddyGaza,
+  'lebanon-pager-attack': lebanonPagerAttack,
+  'minab-school-strike': minabSchoolStrike,
+  'ice-ai-surveillance': iceAiSurveillance,
+  'kabul-2021-ahmadi': kabul2021Ahmadi,
+  'ukraine-ew-terminal-lock': ukraineEwTerminalLock,
+  'libya-kargu2-autonomous': libyaKargu2,
+  'horizon-biometric-swarm': horizonBiometricSwarm,
+  'horizon-flash-war-nc3': horizonFlashWar,
+  'horizon-autonomous-policing': horizonAutonomousPolicing,
 };
 
 export function getTacticalData(scenarioId: string): TacticalOverlayData | null {

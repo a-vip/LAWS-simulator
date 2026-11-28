@@ -77,6 +77,7 @@ interface Pedestrian {
 interface HitZone { x:number; y:number; r:number; label:string; lines:string[]; col:string; }
 
 export function WheresDaddyModule() {
+  const containerRef = useRef<HTMLDivElement>(null);
   const [activeScen,  setActiveScen]  = useState(1);
   const [tooltip, setTooltip] = useState<{x:number;y:number;label:string;lines:string[];col:string}|null>(null);
 
@@ -90,6 +91,7 @@ export function WheresDaddyModule() {
   const cycleStart   = useRef(0);
   const pedestrians  = useRef<Pedestrian[]>([]);
   const pedInitDone  = useRef(false);
+  const lastDimsRef  = useRef({ w: 0, h: 0 });
   const hitZones     = useRef<HitZone[]>([]);
 
   const handleScenario = useCallback((id: number) => {
@@ -165,8 +167,9 @@ export function WheresDaddyModule() {
       actTimer:Math.random()*5, paused:false,
       state:'walking', surpriseTimer:0,
     });
-    if (!pedInitDone.current) {
+    if (!pedInitDone.current || Math.abs(lastDimsRef.current.w - w) > 20 || Math.abs(lastDimsRef.current.h - h) > 20) {
       pedInitDone.current = true;
+      lastDimsRef.current = { w, h };
       pedestrians.current = [
         // H1 walkers (slower realistic pace)
         mkPed(mapX+mapW2*0.08, H_Y1-2,  V_X1-15,         H_Y1-2,  '#4db8ff','adult_m',13,5,1),
@@ -772,8 +775,91 @@ export function WheresDaddyModule() {
   const civCount = scen.family.filter(m => !m.isTarget).length;
 
   return (
-    <div className="relative w-full h-full">
+    <div ref={containerRef} className="relative w-full h-full bg-[#040408] overflow-y-auto lg:overflow-hidden">
 
+      {/* ── MOBILE & TABLET RESPONSIVE VIEW (< lg) — fixes negative-width canvas! ── */}
+      <div className="lg:hidden p-4 font-mono space-y-4 text-slate-200">
+        <div className="border-b border-white/10 pb-3">
+          <div className="text-[10px] font-black tracking-widest text-terminal-red">MODULE 4 // &ldquo;WHERE&apos;S DADDY?&rdquo;</div>
+          <h2 className="text-sm font-black text-white mt-0.5">HOME GEOFENCE STRIKE TRIGGER</h2>
+          <p className="text-[11px] text-slate-400 mt-0.5">
+            Software tracks flagged phones until the person enters their family residence, then triggers an airstrike on the home.
+          </p>
+        </div>
+
+        {/* Scenario Pills */}
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+          {SCENARIOS.map((s) => (
+            <button
+              key={s.id}
+              onClick={() => handleScenario(s.id)}
+              className={`p-2.5 rounded-lg border text-left transition-all cursor-pointer ${
+                activeScen === s.id
+                  ? 'bg-red-950/40 border-terminal-red text-white'
+                  : 'bg-white/[0.03] border-white/15 text-slate-400'
+              }`}
+            >
+              <div className="text-[10.5px] font-black flex items-center justify-between">
+                <span>{s.label}</span>
+                {s.nightMode && <Moon className="w-3.5 h-3.5 text-sky-400" />}
+              </div>
+              <div className="text-[9px] text-amber-300 mt-0.5">{s.tag}</div>
+            </button>
+          ))}
+        </div>
+
+        {/* Visual Geofence Sequence Card */}
+        <div className="rounded-xl border border-terminal-red/50 bg-[#0b060a] p-4 space-y-3">
+          <div className="text-xs font-black text-terminal-red">{scen.alarmText}</div>
+          <p className="text-xs text-slate-200 font-sans leading-relaxed">{scen.description}</p>
+          <div className="grid grid-cols-3 gap-2 text-center text-[10px]">
+            <div className="rounded-lg bg-black/50 border border-white/10 p-2">
+              <div className="text-sky-400 font-black">1. TRACK</div>
+              <div className="text-[9px] text-slate-400 mt-0.5">Phone IMEI followed</div>
+            </div>
+            <div className="rounded-lg bg-amber-950/35 border border-terminal-amber/40 p-2">
+              <div className="text-amber-300 font-black">2. HOME ENTRY</div>
+              <div className="text-[9px] text-slate-300 mt-0.5">Geofence crossed</div>
+            </div>
+            <div className="rounded-lg bg-red-950/45 border border-terminal-red p-2">
+              <div className="text-terminal-red font-black">3. BOMB HOME</div>
+              <div className="text-[9px] text-red-200 mt-0.5">Family inside</div>
+            </div>
+          </div>
+        </div>
+
+        {/* Occupant Profile Card */}
+        <div className="rounded-xl border border-white/15 bg-white/[0.03] p-3.5 space-y-2.5">
+          <div className="flex items-center gap-2 text-xs font-black text-terminal-red">
+            <Users className="w-4 h-4" />
+            OCCUPANTS INSIDE TARGETED HOME ({scen.family.length})
+          </div>
+          <div className="space-y-1.5">
+            {scen.family.map((m, i) => (
+              <div
+                key={i}
+                className="flex items-center justify-between px-3 py-2 rounded-lg text-xs"
+                style={{
+                  background: m.isTarget ? 'rgba(255,26,46,0.14)' : 'rgba(255,170,0,0.08)',
+                  borderLeft: `3px solid ${m.isTarget ? '#ff1a2e' : '#ffaa00'}`,
+                }}
+              >
+                <span className={m.isTarget ? 'text-terminal-red font-black' : 'text-amber-100 font-bold'}>
+                  {m.label}
+                </span>
+                <span className="text-slate-400 text-[10px]">{typeof m.age === 'number' ? `${m.age} yrs` : m.age}</span>
+              </div>
+            ))}
+          </div>
+          <div className="pt-2 border-t border-white/10 text-[11px] text-slate-300 font-sans leading-relaxed">
+            <strong className="text-terminal-amber font-mono text-[10px] block mb-0.5">COLLATERAL ASSESSMENT:</strong>
+            {scen.cdeNote}
+          </div>
+        </div>
+      </div>
+
+      {/* ── DESKTOP HIGH-DPI CANVAS VIEW (lg+) ───────────────────────────── */}
+      <div className="hidden lg:block relative w-full h-full">
       {/* Canvas + mouse handler */}
       <div
         className="absolute inset-0"
@@ -788,11 +874,18 @@ export function WheresDaddyModule() {
         />
       </div>
 
-      {/* ── Hover Tooltip ──────────────────────────────────────────────────── */}
-      {tooltip && (
+      {/* ── Hover Tooltip (clamped inside viewport) ────────────────────────── */}
+      {tooltip && (() => {
+        const cw = containerRef.current?.offsetWidth ?? 1000;
+        const ch = containerRef.current?.offsetHeight ?? 700;
+        return (
         <div
           className="absolute pointer-events-none z-50 font-mono"
-          style={{ left: tooltip.x+16, top: Math.max(80, tooltip.y-78), maxWidth: 240 }}
+          style={{
+            left: Math.max(8, Math.min(tooltip.x + 16, cw - 252)),
+            top: Math.max(76, Math.min(tooltip.y - 78, ch - 160)),
+            maxWidth: 240,
+          }}
         >
           <div style={{
             background:    'rgba(4,6,12,0.97)',
@@ -810,7 +903,8 @@ export function WheresDaddyModule() {
             ))}
           </div>
         </div>
-      )}
+        );
+      })()}
 
       {/* ── Scenario selector ──────────────────────────────────────────────── */}
       <div
@@ -913,10 +1007,11 @@ export function WheresDaddyModule() {
               onMouseLeave={e=>(e.currentTarget.style.color='#2a3a4a')}
             >
               <ExternalLink className="w-2 h-2 shrink-0"/>
-              +972 Magazine — "Where's Daddy?" investigation
+              +972 Magazine — &ldquo;Where&apos;s Daddy?&rdquo; investigation
             </a>
           </div>
         </div>
+      </div>
       </div>
     </div>
   );

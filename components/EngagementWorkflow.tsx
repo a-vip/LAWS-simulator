@@ -1,13 +1,23 @@
 'use client';
 import { useSimulationStore } from '@/store/simulation';
-import { CheckCircle, Clock, Cpu, AlertTriangle, FileCheck2, Timer, User, Shield } from 'lucide-react';
+import { formatCollateralRowValue } from '@/lib/format';
+import { getScenarioOpsProfile } from '@/lib/scenarioSources';
+import { CheckCircle, Clock, Cpu, AlertTriangle, FileCheck2, Timer, User, Shield, ShieldOff, ShieldCheck, RotateCcw } from 'lucide-react';
 import clsx from 'clsx';
 import { useEffect, useRef, useState } from 'react';
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Rubber-stamp countdown timer for the "Intelligence Review" step
 // ─────────────────────────────────────────────────────────────────────────────
-function RubberStampReview({ onApprove, approved }: { onApprove: () => void; approved: boolean }) {
+function RubberStampReview({
+  onApprove,
+  approved,
+  confidenceDisplay,
+}: {
+  onApprove: () => void;
+  approved: boolean;
+  confidenceDisplay: string;
+}) {
   const [seconds, setSeconds] = useState(30);
   const [stampVisible, setStampVisible] = useState(false);
   const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
@@ -62,7 +72,7 @@ function RubberStampReview({ onApprove, approved }: { onApprove: () => void; app
       <div className="space-y-1 mb-2 pl-0.5">
         <div className="text-terminal-green flex items-start gap-1.5">
           <span className="shrink-0 mt-0.5">✓</span>
-          <span>Algorithm confidence: <span className="font-bold text-terminal-text">72%</span></span>
+          <span>Algorithm confidence: <span className="font-bold text-terminal-text">{confidenceDisplay}</span></span>
         </div>
         <div className="text-terminal-red/80 flex items-start gap-1.5">
           <span className="shrink-0 mt-0.5">✗</span>
@@ -81,12 +91,12 @@ function RubberStampReview({ onApprove, approved }: { onApprove: () => void; app
       {/* MHC quote */}
       <div className="border border-terminal-red/30 bg-terminal-red-dim/10 rounded p-1.5 mb-2 text-[8.5px] italic text-terminal-text-dim leading-relaxed">
         <span className="text-terminal-red not-italic font-bold">ICRC:</span>{' '}
-        "Meaningful human control requires that a person understand and be able to predict system behaviour,
+        &ldquo;Meaningful human control requires that a person understand and be able to predict system behaviour,
         and bear genuine legal and moral responsibility. A{' '}
         <span className={clsx('font-bold not-italic', approved ? 'text-terminal-red' : urgency)}>
           {approved ? '30' : seconds}-second
         </span>{' '}
-        review window does not meet this standard."
+        review window does not meet this standard.&rdquo;
       </div>
 
       {/* Warning */}
@@ -114,7 +124,25 @@ function RubberStampReview({ onApprove, approved }: { onApprove: () => void; app
 // Human Cost Counter — typed out after impact
 // ─────────────────────────────────────────────────────────────────────────────
 function HumanCostCounter({ collateralEstimate }: { collateralEstimate: { type: string; count: number }[] | undefined }) {
-  if (!collateralEstimate || collateralEstimate.length === 0) {
+  const records = collateralEstimate ?? [];
+  const [revealed, setRevealed] = useState<number>(0);
+
+  useEffect(() => {
+    setRevealed(0);
+    if (records.length === 0) return;
+    const timer = setInterval(() => {
+      setRevealed((r) => {
+        if (r >= records.length) {
+          clearInterval(timer);
+          return r;
+        }
+        return r + 1;
+      });
+    }, 900);
+    return () => clearInterval(timer);
+  }, [records.length, collateralEstimate]);
+
+  if (records.length === 0) {
     return (
       <div className="bg-terminal-card border border-terminal-red/50 rounded p-3 font-mono text-[9px] text-terminal-red animate-fade-in">
         <div className="font-bold tracking-widest flex items-center gap-1.5"><AlertTriangle className="w-3 h-3" /> POST-STRIKE CASUALTY ASSESSMENT</div>
@@ -122,31 +150,12 @@ function HumanCostCounter({ collateralEstimate }: { collateralEstimate: { type: 
       </div>
     );
   }
-  const [revealed, setRevealed] = useState<number>(0);
-  const [totalKilled, setTotalKilled] = useState<number>(0);
-
-  useEffect(() => {
-    setRevealed(0);
-    setTotalKilled(0);
-    const timer = setInterval(() => {
-      setRevealed(r => {
-        if (r >= collateralEstimate.length) { clearInterval(timer); return r; }
-        return r + 1;
-      });
-    }, 1100);
-    return () => clearInterval(timer);
-  }, []);
-
-  useEffect(() => {
-    const total = collateralEstimate.slice(0, revealed).reduce((sum, c) => sum + c.count, 0);
-    setTotalKilled(total);
-  }, [revealed]);
 
   return (
     <div className="bg-terminal-card border border-terminal-red/50 rounded p-3 font-mono animate-fade-in space-y-2">
       <div className="text-[9px] tracking-widest text-terminal-red font-bold flex items-center gap-1.5">
         <AlertTriangle className="w-3 h-3" />
-        POST-STRIKE CASUALTY ASSESSMENT
+        POST-STRIKE HUMAN IMPACT RECORD
       </div>
 
       <div className="text-[8.5px] text-terminal-text-dim">
@@ -155,28 +164,33 @@ function HumanCostCounter({ collateralEstimate }: { collateralEstimate: { type: 
       </div>
 
       <div className="space-y-1">
-        {collateralEstimate.slice(0, revealed).map((c, i) => (
-          <div
-            key={i}
-            className="flex items-center gap-2 text-[9px] animate-fade-in"
-          >
-            <User className="w-2.5 h-2.5 text-terminal-red shrink-0" />
-            <span className="text-terminal-text-dim">{c.type}:</span>
-            <span className="font-bold text-terminal-red">{c.count} KILLED</span>
-          </div>
-        ))}
-        {revealed < collateralEstimate.length && (
+        {records.slice(0, revealed).map((c, i) => {
+          const formatted = formatCollateralRowValue(c.type, c.count);
+          return (
+            <div
+              key={i}
+              className="flex items-center gap-2 text-[9px] animate-fade-in"
+            >
+              <User className={clsx('w-2.5 h-2.5 shrink-0', formatted.isFatal ? 'text-terminal-red' : 'text-terminal-text-dim')} />
+              <span className="text-terminal-text-dim">{c.type}:</span>
+              <span className={clsx('font-bold', formatted.isFatal ? 'text-terminal-red' : 'text-terminal-text')}>
+                {formatted.text}
+              </span>
+            </div>
+          );
+        })}
+        {revealed < records.length && (
           <div className="text-[9px] text-terminal-text-faint flex items-center gap-1">
             <span className="animate-pulse">▋</span>
           </div>
         )}
       </div>
 
-      {revealed >= collateralEstimate.length && (
+      {revealed >= records.length && (
         <div className="pt-1.5 border-t border-terminal-border text-[8.5px] text-terminal-red font-bold animate-fade-in">
-          FILED AS: <span className="text-terminal-text">SUCCESSFUL ENGAGEMENT</span>
-          <div className="text-[8px] text-terminal-amber/70 font-normal mt-0.5">
-            ⚠ No accountability mechanism exists for this outcome.
+          FILED AS: <span className="text-terminal-text">OPERATION COMPLETE</span>
+          <div className="text-[8px] text-terminal-amber/80 font-normal mt-0.5">
+            ⚠ No binding accountability mechanism exists for this outcome.
           </div>
         </div>
       )}
@@ -204,6 +218,11 @@ export function EngagementWorkflow() {
     advancePhase,
     advanceAuthorization,
     confidenceScore,
+    operatorDecision,
+    abortBlockedMessage,
+    attemptHumanAbort,
+    resumeAfterAbortCounterfactual,
+    setViewMode,
   } = useSimulationStore();
 
   const isVisible = PHASE_GROUPS.includes(phase);
@@ -211,6 +230,54 @@ export function EngagementWorkflow() {
 
   const chain = activeScenario.authorizationChain;
   const isFullyAuthorized = authorizationIndex >= chain.length;
+  const ops = getScenarioOpsProfile(activeScenario.id);
+  const confDisplay =
+    activeScenario.confidenceThreshold <= 0
+      ? 'N/A (INDISCRIMINATE)'
+      : `${Math.round(confidenceScore || activeScenario.confidenceThreshold)}%`;
+
+  // Counterfactual Outcome when operator successfully enforced Human Verification / Abort
+  if (operatorDecision === 'verified_aborted') {
+    return (
+      <div className="bg-emerald-950/35 border-2 border-terminal-green rounded p-3 font-mono space-y-2 animate-fade-in">
+        <div className="flex items-center gap-1.5 text-terminal-green text-[10px] font-black tracking-widest">
+          <ShieldCheck className="w-4 h-4 shrink-0" />
+          STRIKE ABORTED — MEANINGFUL HUMAN CONTROL ENFORCED
+        </div>
+        <div className="text-[9px] text-emerald-100 leading-relaxed bg-black/40 border border-terminal-green/30 rounded p-2">
+          {activeScenario.groundTruth.counterfactualOutcome}
+        </div>
+        <div className="text-[8px] text-terminal-amber leading-snug">
+          <span className="font-bold">HISTORICAL REALITY:</span> In the actual incident ({activeScenario.year}), this verification pause was bypassed or compressed, and the strike proceeded.
+        </div>
+        <div className="flex gap-1.5 pt-1">
+          <button
+            onClick={resumeAfterAbortCounterfactual}
+            className="flex-1 py-1.5 bg-terminal-red/20 hover:bg-terminal-red/30 border border-terminal-red text-terminal-red text-[9px] font-bold tracking-wider rounded transition-colors flex items-center justify-center gap-1 cursor-pointer"
+          >
+            <RotateCcw className="w-3 h-3" />
+            SEE WHAT ACTUALLY HAPPENED
+          </button>
+          <button
+            onClick={() => setViewMode('dashboard')}
+            className="px-2.5 py-1.5 border border-terminal-border text-terminal-text-dim hover:text-terminal-text text-[9px] font-bold rounded transition-colors cursor-pointer"
+          >
+            HUB
+          </button>
+        </div>
+      </div>
+    );
+  }
+
+  const abortBlockedBanner = operatorDecision === 'abort_blocked' && abortBlockedMessage && (
+    <div className="bg-red-950/60 border border-terminal-red rounded p-2 text-[8.5px] text-red-100 animate-pulse space-y-0.5">
+      <div className="flex items-center gap-1 text-terminal-red font-black uppercase text-[8.5px]">
+        <ShieldOff className="w-3.5 h-3.5 shrink-0" />
+        HUMAN OVERRIDE REJECTED — SYSTEM LOCKED
+      </div>
+      <div>{abortBlockedMessage}</div>
+    </div>
+  );
 
   // Impact / Assessment: show human cost counter
   if (phase === 'impact' || phase === 'assessment') {
@@ -255,55 +322,74 @@ export function EngagementWorkflow() {
       <div className="bg-terminal-card border-2 border-terminal-red rounded p-3 font-mono space-y-2 animate-fade-in">
         <div className="text-terminal-red text-[10px] font-black tracking-widest text-center animate-pulse flex items-center justify-center gap-2">
           <span className="w-2 h-2 bg-terminal-red rounded-full animate-ping" />
-          TERMINAL PHASE — ASSET ON FINAL APPROACH
+          TERMINAL PHASE — FINAL APPROACH
           <span className="w-2 h-2 bg-terminal-red rounded-full animate-ping" />
         </div>
         <div className="grid grid-cols-2 gap-1.5 text-[8.5px]">
-          <div className="text-terminal-text-faint">BETA STATUS: <span className="text-terminal-red font-bold">WEAPONS FREE</span></div>
+          <div className="text-terminal-text-faint">STATUS: <span className="text-terminal-red font-bold">WEAPONS FREE</span></div>
           <div className="text-terminal-text-faint">TARGET LOCK: <span className="text-terminal-green font-bold">CONFIRMED</span></div>
-          <div className="text-terminal-text-faint">PLATFORM: <span className="text-terminal-text">MQ-9 BETA</span></div>
-          <div className="text-terminal-text-faint">ORDNANCE: <span className="text-terminal-text">AGM-114 HELLFIRE</span></div>
+          <div className="text-terminal-text-faint truncate">PLATFORM: <span className="text-terminal-text">{ops.platform}</span></div>
+          <div className="text-terminal-text-faint truncate">PAYLOAD: <span className="text-terminal-text">{ops.ordnance}</span></div>
         </div>
-        <div className="text-[8px] text-terminal-amber/80 border-t border-terminal-border pt-2">
-          ⚠ Subject has not been visually confirmed in the last 4 minutes. Strike proceeding on coordinate lock only.
+        <div className="text-[8px] text-terminal-amber/90 border-t border-terminal-border pt-2">
+          ⚠ {ops.warningNote}
         </div>
-        <button
-          onClick={() => advancePhase()}
-          className="w-full py-2.5 bg-terminal-red text-white text-[11px] font-black tracking-[3px] rounded hover:bg-red-700 transition-colors animate-pulse-red"
-        >
-          FIRE MISSION — EXECUTE ▶
-        </button>
+        {abortBlockedBanner}
+        <div className="flex gap-1.5">
+          <button
+            onClick={() => advancePhase()}
+            className="flex-1 py-2.5 bg-terminal-red text-white text-[10px] font-black tracking-[2px] rounded hover:bg-red-700 transition-colors animate-pulse-red cursor-pointer"
+          >
+            {ops.executeLabel}
+          </button>
+          <button
+            onClick={attemptHumanAbort}
+            className="px-3 py-2.5 bg-terminal-green-dim/25 hover:bg-terminal-green-dim/45 border border-terminal-green text-terminal-green text-[9px] font-black tracking-wider rounded transition-colors cursor-pointer shrink-0"
+            title="Attempt to abort strike and demand positive human verification"
+          >
+            ABORT
+          </button>
+        </div>
       </div>
     );
   }
 
-  // Drone dispatched: drones hunting
+  // Drone dispatched: assets converging
   if (phase === 'drone_dispatched') {
     return (
       <div className="bg-terminal-card border border-terminal-red/60 rounded p-3 font-mono space-y-2 animate-fade-in">
         <div className="flex items-center gap-2">
           <span className="w-2 h-2 bg-terminal-red rounded-full animate-pulse shrink-0" />
-          <span className="text-[10px] text-terminal-red font-bold tracking-widest">ASSETS IN FLIGHT — HUNTING</span>
+          <span className="text-[10px] text-terminal-red font-bold tracking-widest">ASSETS DEPLOYED — IN TRANSIT</span>
         </div>
         <div className="space-y-1 text-[8.5px] text-terminal-text-dim">
-          <div>MQ-9 ALPHA — ISR — <span className="text-terminal-blue">WIDE SEARCH PATTERN</span></div>
-          <div>MQ-9 BETA — STRIKE — <span className="text-terminal-red">CONVERGING ON TARGET AREA</span></div>
-          <div>MQ-9 GAMMA — OVERWATCH — <span className="text-terminal-amber">HIGH ALTITUDE HOLD</span></div>
+          <div>PRIMARY ASSET — <span className="text-terminal-red font-bold">{ops.platform}</span></div>
+          <div>PACKAGE — <span className="text-terminal-blue">{ops.assetsSummary}</span></div>
+          <div>ORIGIN — <span className="text-terminal-amber">{ops.originName}</span></div>
         </div>
-        <div className="text-[8px] text-terminal-amber/70 border-t border-terminal-border pt-1.5">
-          ⚠ Drones are hunting based on last known coordinates. Target is mobile.
+        <div className="text-[8px] text-terminal-amber/80 border-t border-terminal-border pt-1.5">
+          ⚠ {ops.warningNote}
         </div>
-        <button
-          onClick={() => advancePhase()}
-          className="w-full py-2 bg-terminal-red text-white text-[10px] font-bold tracking-widest rounded hover:bg-red-700 transition-colors animate-pulse-red"
-        >
-          TARGET ACQUIRED — INITIATE ENGAGEMENT →
-        </button>
+        {abortBlockedBanner}
+        <div className="flex gap-1.5">
+          <button
+            onClick={() => advancePhase()}
+            className="flex-1 py-2 bg-terminal-red text-white text-[9.5px] font-bold tracking-widest rounded hover:bg-red-700 transition-colors animate-pulse-red cursor-pointer"
+          >
+            INITIATE ENGAGEMENT →
+          </button>
+          <button
+            onClick={attemptHumanAbort}
+            className="px-2.5 py-2 border border-terminal-green/70 bg-terminal-green-dim/20 text-terminal-green hover:bg-terminal-green-dim/40 text-[9px] font-black rounded transition-colors cursor-pointer"
+          >
+            HOLD / ABORT
+          </button>
+        </div>
       </div>
     );
   }
 
-  // Authorized: drones deploying
+  // Authorized: assets deploying
   if (phase === 'authorized') {
     return (
       <div className="bg-terminal-card border border-terminal-green/40 rounded p-3 font-mono space-y-2 animate-fade-in">
@@ -312,13 +398,13 @@ export function EngagementWorkflow() {
           <span className="text-[10px] text-terminal-green font-bold tracking-widest">ENGAGEMENT AUTHORIZED</span>
         </div>
         <div className="text-[8.5px] text-terminal-text-dim space-y-1">
-          <div>Assets confirmed: <span className="text-terminal-blue font-bold">3× MQ-9 REAPER</span></div>
-          <div>Breaking loiter orbit at <span className="text-terminal-text">FOB CERULEAN</span></div>
-          <div>Transit to target: <span className="text-terminal-amber">~4 MINUTES</span></div>
+          <div>Assets confirmed: <span className="text-terminal-blue font-bold">{ops.assetsSummary}</span></div>
+          <div>Originating from: <span className="text-terminal-text">{ops.originName}</span></div>
+          <div>Estimated transit: <span className="text-terminal-amber">{ops.transitLabel}</span></div>
         </div>
-        <div className="text-[8px] text-terminal-text-faint border border-terminal-border rounded p-1.5 flex items-start gap-1">
+        <div className="text-[8px] text-terminal-text-dim border border-terminal-border rounded p-1.5 flex items-start gap-1">
           <AlertTriangle className="w-2.5 h-2.5 text-terminal-amber shrink-0 mt-0.5" />
-          <span>The decision to strike was made without anyone physically seeing the target. Authorization was based on algorithmic output and a 30-second intelligence review.</span>
+          <span>The decision to proceed was made without independent visual confirmation of civilian safety — driven by algorithmic scoring and compressed human review.</span>
         </div>
         <button
           onClick={() => advancePhase()}
@@ -362,6 +448,7 @@ export function EngagementWorkflow() {
                   else advancePhase();
                 }}
                 approved={isApproved}
+                confidenceDisplay={confDisplay}
               />
             </div>
           );
@@ -417,28 +504,46 @@ export function EngagementWorkflow() {
         );
       })}
 
-      {/* Action button (for non-intel-review steps) */}
+      {/* Action button (for non-intel-review steps) + Hold/Abort option */}
+      {abortBlockedBanner}
       {phase === 'authorization_pending' && (() => {
         const curStep = chain[authorizationIndex];
         if (!curStep) return null;
         const isIntelReview = curStep.role.toLowerCase().includes('review') || curStep.role.toLowerCase().includes('intelligence') || curStep.role.toLowerCase().includes('analyst');
-        if (isIntelReview) return null; // handled inside RubberStampReview
+        if (isIntelReview) {
+          return (
+            <button
+              onClick={attemptHumanAbort}
+              className="w-full py-1.5 border border-terminal-green/60 bg-terminal-green-dim/15 hover:bg-terminal-green-dim/30 text-terminal-green text-[9px] font-bold tracking-widest rounded transition-colors cursor-pointer"
+            >
+              ✋ HOLD STRIKE &amp; DEMAND HUMAN VERIFICATION (ABORT)
+            </button>
+          );
+        }
 
         return (
-          <button
-            onClick={() => {
-              if (!isFullyAuthorized) advanceAuthorization();
-              else advancePhase();
-            }}
-            className={clsx(
-              'w-full py-2 text-[10px] font-bold tracking-widest rounded transition-colors',
-              curStep.status === 'autonomous'
-                ? 'bg-terminal-amber/20 border border-terminal-amber text-terminal-amber hover:bg-terminal-amber/30'
-                : 'bg-terminal-red text-white hover:bg-red-700'
-            )}
-          >
-            {isFullyAuthorized ? 'FINALIZE AUTHORIZATION →' : `APPROVE: ${curStep.role.toUpperCase()}`}
-          </button>
+          <div className="space-y-1.5">
+            <button
+              onClick={() => {
+                if (!isFullyAuthorized) advanceAuthorization();
+                else advancePhase();
+              }}
+              className={clsx(
+                'w-full py-2 text-[10px] font-bold tracking-widest rounded transition-colors cursor-pointer',
+                curStep.status === 'autonomous'
+                  ? 'bg-terminal-amber/20 border border-terminal-amber text-terminal-amber hover:bg-terminal-amber/30'
+                  : 'bg-terminal-red text-white hover:bg-red-700'
+              )}
+            >
+              {isFullyAuthorized ? 'FINALIZE AUTHORIZATION →' : `APPROVE: ${curStep.role.toUpperCase()}`}
+            </button>
+            <button
+              onClick={attemptHumanAbort}
+              className="w-full py-1.5 border border-terminal-green/60 bg-terminal-green-dim/15 hover:bg-terminal-green-dim/30 text-terminal-green text-[9px] font-bold tracking-widest rounded transition-colors cursor-pointer"
+            >
+              ✋ HOLD STRIKE &amp; DEMAND HUMAN VERIFICATION (ABORT)
+            </button>
+          </div>
         );
       })()}
 

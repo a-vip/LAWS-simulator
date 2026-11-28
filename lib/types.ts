@@ -114,7 +114,6 @@ export interface SimulationState {
   droneProgress: number; // 0–1 along path to target
   authorizationIndex: number; // which step in the auth chain is current
   assessmentVisible: boolean;
-  systemTime: Date;
   totalEngagements: number; // session counter
   viewMode: 'dashboard' | 'satellite' | 'drone';
   orbitActive: boolean;

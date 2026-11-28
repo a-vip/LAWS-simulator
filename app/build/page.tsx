@@ -1,8 +1,9 @@
 'use client';
-import { useState, useRef } from 'react';
-import { Lock, Unlock, Settings, MapPin, Code, Copy, Plus, Trash2, ArrowLeft } from 'lucide-react';
+import { useState } from 'react';
+import { Lock, Settings, MapPin, Code, Copy, Plus, Trash2, ArrowLeft } from 'lucide-react';
 import Link from 'next/link';
 import clsx from 'clsx';
+import { formatLat, formatLng } from '@/lib/format';
 
 export default function ScenarioBuilder() {
   const [passphrase, setPassphrase] = useState('');
@@ -196,7 +197,7 @@ export default function ScenarioBuilder() {
   }
 
   return (
-    <div className="min-h-screen bg-terminal-bg font-mono text-terminal-text select-none flex flex-col p-4 space-y-4 overflow-y-auto">
+    <div className="h-screen w-screen bg-terminal-bg font-mono text-terminal-text select-none flex flex-col p-4 space-y-4 overflow-y-auto">
       {/* ── HEADER ────────────────────────────────────────────────── */}
       <header className="flex justify-between items-center border-b border-terminal-border pb-3 shrink-0">
         <div className="flex items-center gap-3">
@@ -253,23 +254,23 @@ export default function ScenarioBuilder() {
             <div className="grid grid-cols-2 md:grid-cols-5 gap-2 text-[10px]">
               <div className="space-y-1">
                 <label className="text-terminal-text-faint">Latitude</label>
-                <input type="number" step="0.0001" value={lat} onChange={(e) => setLat(parseFloat(e.target.value))} className="w-full bg-black border border-terminal-border p-2 rounded text-terminal-text font-mono outline-none" />
+                <input type="number" step="0.0001" value={lat} onChange={(e) => { const v = parseFloat(e.target.value); if (!Number.isNaN(v)) setLat(v); }} className="w-full bg-black border border-terminal-border p-2 rounded text-terminal-text font-mono outline-none" />
               </div>
               <div className="space-y-1">
                 <label className="text-terminal-text-faint">Longitude</label>
-                <input type="number" step="0.0001" value={lng} onChange={(e) => setLng(parseFloat(e.target.value))} className="w-full bg-black border border-terminal-border p-2 rounded text-terminal-text font-mono outline-none" />
+                <input type="number" step="0.0001" value={lng} onChange={(e) => { const v = parseFloat(e.target.value); if (!Number.isNaN(v)) setLng(v); }} className="w-full bg-black border border-terminal-border p-2 rounded text-terminal-text font-mono outline-none" />
               </div>
               <div className="space-y-1">
                 <label className="text-terminal-text-faint">Heading (°)</label>
-                <input type="number" value={heading} onChange={(e) => setHeading(parseInt(e.target.value))} className="w-full bg-black border border-terminal-border p-2 rounded text-terminal-text font-mono outline-none" />
+                <input type="number" value={heading} onChange={(e) => { const v = parseInt(e.target.value, 10); if (!Number.isNaN(v)) setHeading(v); }} className="w-full bg-black border border-terminal-border p-2 rounded text-terminal-text font-mono outline-none" />
               </div>
               <div className="space-y-1">
                 <label className="text-terminal-text-faint">Tilt (°)</label>
-                <input type="number" value={tilt} onChange={(e) => setTilt(parseInt(e.target.value))} className="w-full bg-black border border-terminal-border p-2 rounded text-terminal-text font-mono outline-none" />
+                <input type="number" value={tilt} onChange={(e) => { const v = parseInt(e.target.value, 10); if (!Number.isNaN(v)) setTilt(v); }} className="w-full bg-black border border-terminal-border p-2 rounded text-terminal-text font-mono outline-none" />
               </div>
               <div className="space-y-1">
                 <label className="text-terminal-text-faint">Range (m)</label>
-                <input type="number" value={range} onChange={(e) => setRange(parseInt(e.target.value))} className="w-full bg-black border border-terminal-border p-2 rounded text-terminal-text font-mono outline-none" />
+                <input type="number" value={range} onChange={(e) => { const v = parseInt(e.target.value, 10); if (!Number.isNaN(v)) setRange(v); }} className="w-full bg-black border border-terminal-border p-2 rounded text-terminal-text font-mono outline-none" />
               </div>
             </div>
           </div>
@@ -308,7 +309,7 @@ export default function ScenarioBuilder() {
               </div>
               <div className="space-y-1">
                 <label className="text-terminal-text-faint">Lethal Threshold (%)</label>
-                <input type="number" value={threshold} onChange={(e) => setThreshold(parseInt(e.target.value))} className="w-full bg-black border border-terminal-border p-2 rounded text-terminal-amber outline-none" />
+                <input type="number" min={0} max={100} value={threshold} onChange={(e) => { const v = parseInt(e.target.value, 10); if (!Number.isNaN(v)) setThreshold(Math.max(0, Math.min(100, v))); }} className="w-full bg-black border border-terminal-border p-2 rounded text-terminal-amber outline-none" />
               </div>
             </div>
           </div>
@@ -425,7 +426,7 @@ export default function ScenarioBuilder() {
               </div>
 
               <div className="absolute bottom-2 right-2 bg-terminal-panel/90 border border-terminal-border px-2 py-1 rounded text-[8px] text-terminal-green font-mono pointer-events-none">
-                GRID LOCK LAT: {lat}°N · LNG: {lng}°E
+                GRID LOCK LAT: {formatLat(lat, 4)} · LNG: {formatLng(lng, 4)}
               </div>
             </div>
           </div>

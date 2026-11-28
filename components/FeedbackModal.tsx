@@ -1,7 +1,8 @@
 'use client';
-import { useState, useEffect, useCallback, useRef } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { createPortal } from 'react-dom';
 import { MessageSquare, X, Send, CheckCircle, AlertCircle, ChevronDown } from 'lucide-react';
+import { SIM_VERSION } from '@/lib/constants';
 
 const REPORT_TYPES = [
   { id: 'bug',      label: '🐛 Bug Report',            desc: 'Something is broken or not working as expected' },
@@ -133,8 +134,8 @@ export function FeedbackModal({ onClose }: FeedbackModalProps) {
               <div style={{ fontSize: 10, fontWeight: 800, color: '#0096ff', letterSpacing: '0.1em' }}>
                 FEEDBACK &amp; INTELLIGENCE REPORT
               </div>
-              <div style={{ fontSize: 7.5, color: '#536878', marginTop: 2 }}>
-                LAWS-SIM v2.5.0  ·  Reports sent directly to the developer
+              <div style={{ fontSize: 7.5, color: '#829ab1', marginTop: 2 }}>
+                LAWS-SIM {SIM_VERSION}  ·  Reports sent directly to the developer
               </div>
             </div>
           </div>

@@ -27,12 +27,20 @@ function useTypewriter(text: string, speed = 18) {
 }
 
 export function NarrativePanel() {
-  const { phase, activeScenario } = useSimulationStore();
+  const phase = useSimulationStore((s) => s.phase);
+  const activeScenario = useSimulationStore((s) => s.activeScenario);
+  const [phaseTimestamp, setPhaseTimestamp] = useState<string>('');
   const narrativeText =
     activeScenario?.narrative?.[phase as keyof typeof activeScenario.narrative] ?? '';
 
   const { displayed, done } = useTypewriter(narrativeText, 14);
   const containerRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (phase !== 'idle') {
+      setPhaseTimestamp(new Date().toISOString());
+    }
+  }, [phase, activeScenario]);
 
   useEffect(() => {
     if (containerRef.current) {
@@ -90,8 +98,8 @@ export function NarrativePanel() {
 
       {/* Phase timestamp */}
       {phase !== 'idle' && (
-        <div className="mt-2 pt-2 border-t border-terminal-border text-[9px] text-terminal-text-faint shrink-0">
-          {new Date().toISOString()} — PHASE: {phase.toUpperCase()}
+        <div className="mt-2 pt-2 border-t border-terminal-border text-[9px] text-terminal-text-faint shrink-0 tabular-nums">
+          {phaseTimestamp || '—'} — PHASE: {phase.toUpperCase()}
         </div>
       )}
     </div>

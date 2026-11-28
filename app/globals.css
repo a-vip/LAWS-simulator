@@ -1,9 +1,9 @@
+/* MapLibre GL JS */
+@import 'maplibre-gl/dist/maplibre-gl.css';
+
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
-
-/* MapLibre GL JS */
-@import 'maplibre-gl/dist/maplibre-gl.css';
 
 :root {
   --font-mono: 'JetBrains Mono', 'Space Mono', 'Courier New', monospace;
@@ -148,7 +148,9 @@ gmp-map-3d-marker {
 @keyframes rotateBuilding {
   0% { transform: translateZ(10px) rotateX(32deg) rotateY(25deg) rotateZ(0deg); }
   100% { transform: translateZ(10px) rotateX(32deg) rotateY(25deg) rotateZ(-360deg); }
-}.tactical-3d-building {
+}
+
+.tactical-3d-building {
   transform-style: preserve-3d;
   animation: rotateBuilding 25s linear infinite;
 }

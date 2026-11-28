@@ -1,7 +1,7 @@
 'use client';
 import { useCallback, useRef, useState } from 'react';
 import { ModuleCanvas, drawHUDText, drawPersonIcon } from './ModuleCanvas';
-import { ExternalLink, Shield, AlertTriangle, BookOpen } from 'lucide-react';
+import { ExternalLink, Shield, AlertTriangle, BookOpen, ChevronDown, ChevronUp } from 'lucide-react';
 
 // ─────────────────────────────────────────────────────────────────────────────
 // GOSPEL / HABSORA — VERIFIED DATA
@@ -41,14 +41,18 @@ const TYPES: BuildType[] = ['RESIDENTIAL', 'COMMERCIAL', 'MIXED-USE'];
 
 export function HabsoraModule() {
   // ── Refs shared between draw loop and React (no re-renders from draw) ──
+  const containerRef  = useRef<HTMLDivElement>(null);
   const buildingsRef  = useRef<Building[]>([]);
   const dataFlows     = useRef<DataFlow[]>([]);
   const initDone      = useRef(false);
+  const lastDimsRef   = useRef({ w: 0, h: 0 });
   const autoSelRef    = useRef(0);          // index of currently-scanned/auto building
   const hovIdxRef     = useRef<number | null>(null);  // ref used inside draw
   const displayIdxRef = useRef(0);          // which building the 3D panel shows
 
-  // ── React state — only for JSX tooltip + hover effects ────────────────
+  // ── React state — only for JSX tooltip + collapsible facts drawer ─────
+  const [factsOpen, setFactsOpen] = useState(false);
+  const [mobileSelIdx, setMobileSelIdx] = useState(2);
   const [hovState, setHovState] = useState<{
     idx: number; x: number; y: number;
   } | null>(null);
@@ -66,7 +70,7 @@ export function HabsoraModule() {
     if (idx >= 0) {
       hovIdxRef.current = idx;
       displayIdxRef.current = idx;
-      setHovState({ idx, x: e.clientX, y: e.clientY });
+      setHovState({ idx, x: mx, y: my });
     } else {
       hovIdxRef.current = null;
       setHovState(null);
@@ -85,13 +89,15 @@ export function HabsoraModule() {
     const panelY = 62;
     const mapW   = Math.floor(w * 0.57);
 
-    // ── INIT BUILDINGS (once) ─────────────────────────────────────────────
+    // ── INIT BUILDINGS (once) & RE-LAYOUT ON RESIZE ──────────────────────
+    const cols  = 7;
+    const rows  = 4;
+    const cellW = (mapW - 32) / cols;
+    const cellH = (h - panelY - 96) / rows;
+
     if (!initDone.current) {
       initDone.current = true;
-      const cols  = 7;
-      const rows  = 4;
-      const cellW = (mapW - 32) / cols;
-      const cellH = (h - panelY - 96) / rows;
+      lastDimsRef.current = { w, h };
 
       // Seeded RNG for reproducible layout
       let seed = 0xc0ffee;
@@ -121,6 +127,19 @@ export function HabsoraModule() {
             area: Math.floor(bw * bh * 0.82),
           });
         }
+      }
+    } else if (lastDimsRef.current.w !== w || lastDimsRef.current.h !== h) {
+      const prevW = lastDimsRef.current.w || w;
+      const prevH = lastDimsRef.current.h || h;
+      const prevMapW = Math.floor(prevW * 0.57);
+      const sx = (mapW - 32) / Math.max(1, prevMapW - 32);
+      const sy = (h - panelY - 96) / Math.max(1, prevH - panelY - 96);
+      lastDimsRef.current = { w, h };
+      for (const b of buildingsRef.current) {
+        b.x = 16 + (b.x - 16) * sx;
+        b.y = panelY + 44 + (b.y - (panelY + 44)) * sy;
+        b.w = Math.max(12, b.w * sx);
+        b.h = Math.max(12, b.h * sy);
       }
     }
 
@@ -470,13 +489,101 @@ export function HabsoraModule() {
   // ── TOOLTIP DATA ────────────────────────────────────────────────────────
   const hovB = hovState !== null ? buildingsRef.current[hovState.idx] : null;
 
-  return (
-    <div className="relative w-full h-full">
+  const mobileBuildings = [
+    { id: 'APT-001', type: 'RESIDENTIAL', floors: 5, residents: 18, cde: 78, flagged: true },
+    { id: 'APT-002', type: 'MIXED-USE', floors: 4, residents: 12, cde: 42, flagged: false },
+    { id: 'APT-003', type: 'RESIDENTIAL', floors: 6, residents: 26, cde: 88, flagged: true },
+    { id: 'APT-004', type: 'COMMERCIAL', floors: 3, residents: 7, cde: 31, flagged: false },
+    { id: 'APT-005', type: 'RESIDENTIAL', floors: 5, residents: 21, cde: 82, flagged: true },
+    { id: 'APT-006', type: 'RESIDENTIAL', floors: 4, residents: 15, cde: 49, flagged: false },
+    { id: 'APT-007', type: 'MIXED-USE', floors: 6, residents: 29, cde: 91, flagged: true },
+    { id: 'APT-008', type: 'RESIDENTIAL', floors: 3, residents: 11, cde: 36, flagged: false },
+    { id: 'APT-009', type: 'RESIDENTIAL', floors: 5, residents: 19, cde: 74, flagged: true },
+    { id: 'APT-010', type: 'COMMERCIAL', floors: 4, residents: 9, cde: 28, flagged: false },
+    { id: 'APT-011', type: 'RESIDENTIAL', floors: 7, residents: 34, cde: 94, flagged: true },
+    { id: 'APT-012', type: 'MIXED-USE', floors: 4, residents: 14, cde: 44, flagged: false },
+  ];
+  const mSel = mobileBuildings[mobileSelIdx] ?? mobileBuildings[0];
 
+  return (
+    <div ref={containerRef} className="relative w-full h-full bg-[#040408] overflow-y-auto lg:overflow-hidden">
+      {/* ── MOBILE & TABLET RESPONSIVE VIEW (< lg) ───────────────────────── */}
+      <div className="lg:hidden p-4 font-mono space-y-4 text-slate-200">
+        <div className="border-b border-white/10 pb-3">
+          <div className="text-[10px] font-black tracking-widest text-terminal-red">MODULE 3 // HABSORA (&ldquo;THE GOSPEL&rdquo;)</div>
+          <h2 className="text-sm font-black text-white mt-0.5">AI STRUCTURAL TARGETING ENGINE</h2>
+          <p className="text-[11px] text-slate-400 mt-0.5">
+            Tap any residential block below to inspect estimated civilian occupants and algorithmic collateral caps.
+          </p>
+        </div>
+
+        {/* Tap-Friendly Building Grid */}
+        <div className="grid grid-cols-3 sm:grid-cols-4 gap-2">
+          {mobileBuildings.map((b, idx) => (
+            <button
+              key={b.id}
+              onClick={() => setMobileSelIdx(idx)}
+              className={`p-2.5 rounded-lg border text-left transition-all cursor-pointer ${
+                mobileSelIdx === idx
+                  ? 'ring-2 ring-white/60'
+                  : ''
+              } ${
+                b.flagged
+                  ? 'bg-red-950/35 border-terminal-red/60 text-red-100'
+                  : 'bg-emerald-950/20 border-emerald-500/30 text-slate-300'
+              }`}
+            >
+              <div className="text-[10px] font-black">{b.id}</div>
+              <div className="text-[9px] text-amber-300 mt-0.5">👤 {b.residents} civ.</div>
+              <div className={`text-[8.5px] font-bold mt-1 ${b.flagged ? 'text-terminal-red' : 'text-emerald-400'}`}>
+                {b.flagged ? 'STRIKE FLAGGED' : 'CLEARED'}
+              </div>
+            </button>
+          ))}
+        </div>
+
+        {/* Selected Building Detail Card */}
+        <div className={`rounded-xl border p-3.5 space-y-2 ${mSel.flagged ? 'bg-red-950/25 border-terminal-red/60' : 'bg-white/[0.03] border-white/15'}`}>
+          <div className="flex items-center justify-between">
+            <span className="text-xs font-black text-white">{mSel.id} · {mSel.type}</span>
+            <span className={`text-[9.5px] font-black px-2 py-0.5 rounded ${mSel.flagged ? 'bg-terminal-red text-white' : 'bg-emerald-900 text-emerald-200'}`}>
+              CDE: {mSel.cde}%
+            </span>
+          </div>
+          <div className="grid grid-cols-3 gap-2 text-[10px] bg-black/40 rounded-lg p-2.5">
+            <div><span className="text-slate-400 block text-[8.5px]">FLOORS</span><strong>{mSel.floors}</strong></div>
+            <div><span className="text-slate-400 block text-[8.5px]">RESIDENTS</span><strong className="text-amber-300">~{mSel.residents}</strong></div>
+            <div><span className="text-slate-400 block text-[8.5px]">STATUS</span><strong className={mSel.flagged ? 'text-terminal-red' : 'text-emerald-400'}>{mSel.flagged ? 'STRIKE' : 'CLEAR'}</strong></div>
+          </div>
+          <p className="text-[11px] text-slate-300 leading-relaxed font-sans">
+            {mSel.flagged
+              ? `Gospel AI generated 100+ building targets per day with pre-approved collateral caps permitting up to 50 civilian deaths per target — collapsing case-by-case legal proportionality (AP I Art. 51(5)(b)).`
+              : `Below threshold this cycle — may still be re-scored in the next automated batch without physical inspection.`}
+          </p>
+        </div>
+
+        <div className="grid grid-cols-3 gap-2 text-center">
+          <div className="rounded-lg bg-red-950/25 border border-terminal-red/30 p-2.5">
+            <div className="text-sm font-black text-terminal-red">100+</div>
+            <div className="text-[8.5px] text-slate-400">bldgs / day</div>
+          </div>
+          <div className="rounded-lg bg-amber-950/25 border border-terminal-amber/30 p-2.5">
+            <div className="text-sm font-black text-amber-300">~20,000</div>
+            <div className="text-[8.5px] text-slate-400">damaged</div>
+          </div>
+          <div className="rounded-lg bg-sky-950/25 border border-sky-400/30 p-2.5">
+            <div className="text-sm font-black text-sky-400">Wks→Min</div>
+            <div className="text-[8.5px] text-slate-400">target pace</div>
+          </div>
+        </div>
+      </div>
+
+      {/* ── DESKTOP HIGH-DPI CANVAS VIEW (lg+) ───────────────────────────── */}
+      <div className="hidden lg:block relative w-full h-full">
       {/* Canvas */}
       <div className="absolute inset-0">
         <ModuleCanvas
-          title="HAPSORA / THE GOSPEL — STRUCTURAL TARGETING ENGINE"
+          title="HABSORA / THE GOSPEL — STRUCTURAL TARGETING ENGINE"
           subtitle="Personnel profiles → physical structure assignment → collateral damage estimation"
           moduleId="MODULE 3 // HABSORA"
           draw={draw}
@@ -492,12 +599,15 @@ export function HabsoraModule() {
       />
 
       {/* ── BUILDING HOVER TOOLTIP ─────────────────────────────────────── */}
-      {hovB && (
+      {hovB && hovState && (() => {
+        const cw = containerRef.current?.offsetWidth ?? 1000;
+        const ch = containerRef.current?.offsetHeight ?? 700;
+        return (
         <div
-          className="fixed z-50 font-mono pointer-events-none select-none"
+          className="absolute z-50 font-mono pointer-events-none select-none"
           style={{
-            left:     Math.min(hovState!.x + 16, window.innerWidth - 275),
-            top:      hovState!.y - 10,
+            left:     Math.max(8, Math.min(hovState.x + 16, cw - 275)),
+            top:      Math.max(66, Math.min(hovState.y - 10, ch - 230)),
             width:    260,
           }}
         >
@@ -609,53 +719,61 @@ export function HabsoraModule() {
             </div>
           </div>
         </div>
-      )}
+        );
+      })()}
 
-      {/* ── ADVOCACY PANEL — bottom-right quadrant ─────────────────────── */}
+      {/* ── ADVOCACY PANEL — collapsible bottom-right drawer (never blocks 3D analysis table) ── */}
       <div
         className="absolute font-mono pointer-events-auto overflow-y-auto"
         style={{
           right:  12,
-          bottom: 36,
+          bottom: 40,
           width:  'calc(43% - 24px)',
-          maxHeight: 'calc(100% - 100px)',
-          zIndex: 10,
+          maxHeight: 'calc(100% - 110px)',
+          zIndex: 20,
         }}
       >
         <div
           className="rounded-lg overflow-hidden text-[7.5px] leading-relaxed"
           style={{
             background: 'linear-gradient(180deg, rgba(8,12,20,0.97) 0%, rgba(4,6,10,0.98) 100%)',
-            border: '1px solid rgba(255,26,46,0.18)',
+            border: '1px solid rgba(255,26,46,0.28)',
             backdropFilter: 'blur(16px)',
-            boxShadow: '0 4px 32px rgba(0,0,0,0.5), inset 0 1px 0 rgba(255,255,255,0.03)',
+            boxShadow: '0 4px 32px rgba(0,0,0,0.6), inset 0 1px 0 rgba(255,255,255,0.03)',
           }}
         >
-          {/* ── Header with gradient ──────────────────────────────────── */}
-          <div
-            className="px-4 py-2.5 flex items-center gap-2"
+          {/* ── Header toggle bar ──────────────────────────────────── */}
+          <button
+            type="button"
+            onClick={() => setFactsOpen((o) => !o)}
+            className="w-full px-4 py-2 flex items-center justify-between gap-2 text-left cursor-pointer"
             style={{
-              borderBottom: '1px solid rgba(255,26,46,0.15)',
-              background: 'linear-gradient(135deg, rgba(255,26,46,0.08) 0%, rgba(255,100,0,0.04) 100%)',
+              borderBottom: factsOpen ? '1px solid rgba(255,26,46,0.15)' : 'none',
+              background: 'linear-gradient(135deg, rgba(255,26,46,0.10) 0%, rgba(255,100,0,0.05) 100%)',
             }}
           >
-            <div
-              className="w-6 h-6 rounded flex items-center justify-center shrink-0"
-              style={{ background: 'rgba(255,26,46,0.12)', border: '1px solid rgba(255,26,46,0.25)' }}
-            >
-              <AlertTriangle className="w-3.5 h-3.5" style={{ color: '#ff1a2e' }} />
-            </div>
-            <div>
-              <div className="font-black text-[9px] tracking-[0.12em] uppercase" style={{ color: '#ff1a2e' }}>
-                THE GOSPEL AI — VERIFIED FACTS
+            <div className="flex items-center gap-2 min-w-0">
+              <div
+                className="w-6 h-6 rounded flex items-center justify-center shrink-0"
+                style={{ background: 'rgba(255,26,46,0.14)', border: '1px solid rgba(255,26,46,0.3)' }}
+              >
+                <AlertTriangle className="w-3.5 h-3.5" style={{ color: '#ff1a2e' }} />
               </div>
-              <div className="text-[6.5px]" style={{ color: '#3a4a5a' }}>
-                Sources: +972 Magazine, UNOSAT, Amnesty International
+              <div className="min-w-0">
+                <div className="font-black text-[9px] tracking-[0.12em] uppercase truncate" style={{ color: '#ff1a2e' }}>
+                  THE GOSPEL AI — VERIFIED FACTS &amp; IHL BRIEFING
+                </div>
+                <div className="text-[7px] truncate" style={{ color: '#829ab1' }}>
+                  100+ bldgs/day · 50+ civ CDE · Click to {factsOpen ? 'collapse' : 'expand sources & IHL'}
+                </div>
               </div>
             </div>
-          </div>
+            {factsOpen
+              ? <ChevronDown className="w-3.5 h-3.5 shrink-0" style={{ color: '#ff1a2e' }} />
+              : <ChevronUp className="w-3.5 h-3.5 shrink-0" style={{ color: '#ff1a2e' }} />}
+          </button>
 
-          <div className="px-4 py-3 space-y-3">
+          {factsOpen && <div className="px-4 py-3 space-y-3">
             {/* ── Stats grid with cards ─────────────────────────────── */}
             <div className="grid grid-cols-3 gap-2">
               {([
@@ -747,8 +865,9 @@ export function HabsoraModule() {
                 </a>
               ))}
             </div>
-          </div>
+          </div>}
         </div>
+      </div>
       </div>
     </div>
   );

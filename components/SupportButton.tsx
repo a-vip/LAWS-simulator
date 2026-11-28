@@ -1,6 +1,7 @@
 'use client';
 import { useState, useRef, useEffect, useCallback } from 'react';
 import { createPortal } from 'react-dom';
+import { SIM_VERSION } from '@/lib/constants';
 
 interface SupportButtonProps {
   onChangelogOpen?: () => void;
@@ -127,7 +128,7 @@ export function SupportButton({ onChangelogOpen }: SupportButtonProps) {
                 onMouseEnter={(e) => { e.currentTarget.style.background = 'rgba(56,189,248,0.15)'; e.currentTarget.style.borderColor = '#38bdf8'; }}
                 onMouseLeave={(e) => { e.currentTarget.style.background = 'rgba(0,150,255,0.06)'; e.currentTarget.style.borderColor = 'rgba(56,189,248,0.2)'; }}
               >
-                VIEW CHANGELOG v2.5.0
+                VIEW CHANGELOG {SIM_VERSION}
               </button>
             </div>
             <div style={{ height: '1px', background: 'rgba(255,255,255,0.06)' }} />

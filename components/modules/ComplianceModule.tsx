@@ -1,5 +1,5 @@
 'use client';
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect } from 'react';
 import {
   ExternalLink, AlertTriangle, ChevronDown, ChevronRight,
   XCircle, CheckCircle, Scale, Shield, Zap, Eye, BookOpen,
@@ -96,11 +96,11 @@ const RUBBER_STAMP_CASES = [
   {
     system: 'Lavender AI',
     country: 'Israel / IDF — Gaza 2023–24',
-    reviewTime: '<1 minute — AI treated as fact',
-    targetsPerDay: 37000,
+    reviewTime: '~20 seconds — AI treated as fact',
+    targetsPerDay: 176,
     source: '+972 Magazine / Local Call (Apr 2024)',
     sourceUrl: 'https://www.972mag.com/lavender-ai-israeli-army-gaza/',
-    detail: "Lavender assigned 1–10 probability scores to 37,000 Palestinian men marking them as suspected militants. Officers described treating AI output as 'fact', rarely overriding it. Machine confidence scores became de facto operational authority. One officer stated: 'The machine did it coldly. And that had an effect on me — the machine has no problem with that.'",
+    detail: "Lavender assigned 1–100 probability scores to 37,000 Palestinian men (~176 targets/day across ~7 months) marking them as suspected militants. Officers described treating AI output as 'fact', rarely overriding it. Machine confidence scores became de facto operational authority. One officer stated: 'The machine did it coldly. And that had an effect on me — the machine has no problem with that.'",
   },
   {
     system: 'KARGU-2 Loitering Munition',
@@ -205,7 +205,6 @@ export function ComplianceModule() {
   const [expandedP, setExpandedP]   = useState<string | null>(null);
   const [expandedC, setExpandedC]   = useState<number | null>(null);
   const [pulseCount, setPulseCount] = useState(0); // for violation counter animation
-  const pulseRef = useRef<ReturnType<typeof setInterval> | null>(null);
 
   // Animate violation counter on mount
   useEffect(() => {
@@ -226,14 +225,14 @@ export function ComplianceModule() {
 
   return (
     <div
-      className="w-full h-full flex flex-col font-mono select-none"
+      className="w-full h-full flex flex-col font-mono select-none overflow-y-auto"
       style={{ background: '#040408', color: '#ccd6e0', fontSize: 12 }}
     >
 
       {/* ── HEADER ──────────────────────────────────────────────────────── */}
       <div
-        className="flex items-center justify-between px-4 shrink-0"
-        style={{ height: 62, borderBottom: '1px solid rgba(255,26,46,0.18)' }}
+        className="flex flex-wrap items-center justify-between gap-2 px-4 py-3 shrink-0"
+        style={{ borderBottom: '1px solid rgba(255,26,46,0.18)' }}
       >
         <div>
           <div className="text-[8px] tracking-widest mb-0.5" style={{ color: '#ff1a2e' }}>
@@ -266,15 +265,13 @@ export function ComplianceModule() {
         </div>
       </div>
 
-      {/* ── HERO DASHBOARD ──────────────────────────────────────────────── */}
+      {/* ── HERO DASHBOARD (responsive 1-col mobile → 3-col desktop) ────── */}
       <div
-        className="flex shrink-0"
-        style={{ height: 210, borderBottom: '1px solid rgba(26,37,53,0.5)' }}
+        className="grid grid-cols-1 lg:grid-cols-3 shrink-0 border-b border-white/10"
       >
         {/* LEFT: What IHL requires */}
         <div
-          className="flex flex-col justify-center p-4"
-          style={{ width: '33%', borderRight: '1px solid rgba(26,37,53,0.4)' }}
+          className="flex flex-col justify-center p-4 border-b lg:border-b-0 lg:border-r border-white/10"
         >
           <div className="flex items-center gap-1.5 mb-2">
             <Scale className="w-3.5 h-3.5 shrink-0" style={{ color: '#0096ff' }} />
@@ -299,14 +296,13 @@ export function ComplianceModule() {
             style={{ background: 'rgba(0,150,255,0.05)', border: '1px solid rgba(0,150,255,0.15)', color: '#536878' }}
           >
             <span style={{ color: '#0096ff', fontWeight: 700 }}>ICRC: </span>
-            "These principles are not optional — they apply to all states and all weapons, regardless of novelty or operational advantage."
+            &ldquo;These principles are not optional — they apply to all states and all weapons, regardless of novelty or operational advantage.&rdquo;
           </div>
         </div>
 
         {/* CENTER: Compliance score — gauge left, principle list right */}
         <div
-          className="flex items-center"
-          style={{ flex: '1 1 0', borderRight: '1px solid rgba(26,37,53,0.4)', padding: '0 14px', gap: 14 }}
+          className="flex flex-wrap sm:flex-nowrap items-center justify-center p-4 gap-4 border-b lg:border-b-0 lg:border-r border-white/10"
         >
           {/* Gauge column */}
           <div className="flex flex-col items-center shrink-0">
@@ -362,7 +358,6 @@ export function ComplianceModule() {
         {/* RIGHT: LAWS reality */}
         <div
           className="flex flex-col justify-center p-4"
-          style={{ width: '33%' }}
         >
           <div className="flex items-center gap-1.5 mb-2">
             <Zap className="w-3.5 h-3.5 shrink-0" style={{ color: '#ff1a2e' }} />
@@ -393,7 +388,7 @@ export function ComplianceModule() {
             <AlertTriangle className="w-2.5 h-2.5 shrink-0 mt-0.5" style={{ color: '#ff6600' }} />
             <div className="text-[6.5px] leading-relaxed" style={{ color: '#536878' }}>
               <span style={{ color: '#ff1a2e', fontWeight: 700 }}>UN SG Guterres (2023): </span>
-              "Machines with the power to take lives without human involvement are politically unacceptable and morally repugnant."
+              &ldquo;Machines with the power to take lives without human involvement are politically unacceptable and morally repugnant.&rdquo;
             </div>
           </div>
         </div>
@@ -466,11 +461,10 @@ export function ComplianceModule() {
 
             {/* Law vs. Practice Header */}
             <div
-              className="grid gap-0 text-[7px] font-bold mb-1"
-              style={{ gridTemplateColumns: '1fr 1fr 1fr', padding: '4px 12px' }}
+              className="hidden sm:grid grid-cols-3 text-[9px] font-bold mb-1 px-3 py-1"
             >
               <span style={{ color: '#0096ff' }}>THE LAW (IHL REQUIREMENT)</span>
-              <span className="text-center" style={{ color: '#536878' }}>→ THE GAP →</span>
+              <span className="text-center" style={{ color: '#829ab1' }}>→ THE GAP →</span>
               <span className="text-right" style={{ color: '#ff1a2e' }}>LAWS IN PRACTICE</span>
             </div>
 
@@ -488,11 +482,8 @@ export function ComplianceModule() {
                 >
                   {/* Row header */}
                   <div
-                    className="grid cursor-pointer transition-all"
+                    className="flex flex-col sm:grid sm:grid-cols-[1fr_auto_1fr] gap-2 sm:gap-3 px-3 py-2.5 cursor-pointer transition-all"
                     style={{
-                      gridTemplateColumns: '1fr auto 1fr',
-                      padding: '8px 12px',
-                      gap: 12,
                       background: isOpen ? `${p.color}08` : 'transparent',
                     }}
                     onClick={() => setExpandedP(isOpen ? null : p.id)}
@@ -553,7 +544,7 @@ export function ComplianceModule() {
                       </a>
 
                       {/* Two-column: law vs conflict */}
-                      <div className="grid gap-3" style={{ gridTemplateColumns: '1fr 1fr' }}>
+                      <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                         <div
                           className="rounded p-3"
                           style={{ background: 'rgba(0,150,255,0.06)', border: '1px solid rgba(0,150,255,0.15)' }}
@@ -603,7 +594,7 @@ export function ComplianceModule() {
               <div className="text-[8px] font-bold mb-3" style={{ color: '#536878' }}>
                 MEANINGFUL HUMAN CONTROL vs. RUBBER STAMP — DECISION CHAIN
               </div>
-              <div className="grid gap-3" style={{ gridTemplateColumns: '1fr 1fr' }}>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                 {[
                   {
                     title: '✓ MHC (IHL STANDARD)',

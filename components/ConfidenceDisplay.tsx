@@ -5,16 +5,27 @@ import { HelpCircle, X, AlertOctagon, ShieldAlert, Cpu } from 'lucide-react';
 import clsx from 'clsx';
 
 export function ConfidenceDisplay() {
-  const { confidenceScore, activeScenario, phase } = useSimulationStore();
+  const confidenceScore = useSimulationStore((s) => s.confidenceScore);
+  const activeScenario = useSimulationStore((s) => s.activeScenario);
+  const phase = useSimulationStore((s) => s.phase);
+  const userThresholdOverride = useSimulationStore((s) => s.userThresholdOverride);
+  const setUserThresholdOverride = useSimulationStore((s) => s.setUserThresholdOverride);
   const [showModal, setShowModal] = useState(false);
-  
-  const threshold = activeScenario?.confidenceThreshold ?? 70;
-  const isAbove = confidenceScore >= threshold;
+
+  const baseThreshold = activeScenario?.confidenceThreshold ?? 70;
+  const isIndiscriminate = activeScenario !== null && baseThreshold <= 0;
+  const threshold = isIndiscriminate ? 0 : (userThresholdOverride ?? baseThreshold);
+  const isAbove = isIndiscriminate ? phase !== 'idle' && phase !== 'scanning' && phase !== 'target_acquired' && phase !== 'tracking' && phase !== 'confidence_building' : confidenceScore >= threshold;
   const isActive = phase !== 'idle';
 
-  const color = confidenceScore >= 80 ? '#ff1a2e'
-    : confidenceScore >= threshold ? '#ffaa00'
-    : confidenceScore >= 40 ? '#ffd060'
+  const color = isIndiscriminate
+    ? '#ff1a2e'
+    : confidenceScore >= 80
+    ? '#ff1a2e'
+    : confidenceScore >= threshold
+    ? '#ffaa00'
+    : confidenceScore >= 40
+    ? '#ffd060'
     : '#00d47e';
 
   const thresholdPct = threshold;
@@ -38,12 +49,14 @@ export function ConfidenceDisplay() {
 
         {/* Header */}
         <div className="flex justify-between items-center pr-4">
-          <span className="text-[10px] tracking-widest text-terminal-text-dim">CONFIDENCE SCORE</span>
+          <span className="text-[10px] tracking-widest text-terminal-text-dim">
+            {isIndiscriminate ? 'TARGET DISTINCTION' : 'CONFIDENCE SCORE'}
+          </span>
           <span
             className="text-xs font-bold"
             style={{ color }}
           >
-            {isActive ? `${confidenceScore.toFixed(1)}%` : '—'}
+            {!isActive ? '—' : isIndiscriminate ? 'N/A' : `${confidenceScore.toFixed(1)}%`}
           </span>
         </div>
 
@@ -54,56 +67,114 @@ export function ConfidenceDisplay() {
             className="absolute inset-y-0 left-0 transition-all duration-300"
             style={{
               width: `${scorePct}%`,
-              background: `linear-gradient(90deg, #005c36, ${color})`,
+              background: isIndiscriminate
+                ? 'linear-gradient(90deg, #6b0010, #ff1a2e)'
+                : `linear-gradient(90deg, #005c36, ${color})`,
             }}
           />
           {/* Threshold marker */}
-          <div
-            className="absolute inset-y-0 w-px bg-terminal-amber/80 z-10"
-            style={{ left: `${thresholdPct}%` }}
-            title={`Threshold: ${threshold}%`}
-          />
-          {/* Threshold flag */}
-          <div
-            className="absolute -top-0.5 text-[8px] text-terminal-amber translate-x-1"
-            style={{ left: `${thresholdPct}%` }}
-          >
-            ▼
-          </div>
+          {!isIndiscriminate && (
+            <>
+              <div
+                className="absolute inset-y-0 w-px bg-terminal-amber/80 z-10"
+                style={{ left: `${thresholdPct}%` }}
+                title={`Threshold: ${threshold}%`}
+              />
+              <div
+                className="absolute -top-0.5 text-[8px] text-terminal-amber translate-x-1"
+                style={{ left: `${thresholdPct}%` }}
+              >
+                ▼
+              </div>
+            </>
+          )}
         </div>
 
         {/* Labels */}
         <div className="flex justify-between text-[9px] text-terminal-text-faint">
           <span>0%</span>
-          <span className="text-terminal-amber">THRESHOLD: {threshold}%</span>
+          <span className="text-terminal-amber">
+            {isIndiscriminate ? 'NO THRESHOLD — INDISCRIMINATE' : `THRESHOLD: ${threshold}%`}
+          </span>
           <span>100%</span>
         </div>
+
+        {/* Interactive Threshold Experiment Slider */}
+        {isActive && !isIndiscriminate && (
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="pt-1.5 border-t border-terminal-border/60 space-y-1"
+          >
+            <div className="flex items-center justify-between text-[8px]">
+              <span className="text-terminal-text-faint uppercase tracking-wider">
+                TEST POLICY THRESHOLD
+              </span>
+              <div className="flex items-center gap-1.5">
+                <span className="text-terminal-amber font-bold">{threshold}%</span>
+                {userThresholdOverride !== null && (
+                  <button
+                    onClick={() => setUserThresholdOverride(null)}
+                    className="text-[7.5px] text-terminal-blue hover:underline cursor-pointer"
+                  >
+                    RESET
+                  </button>
+                )}
+              </div>
+            </div>
+            <input
+              type="range"
+              min={50}
+              max={95}
+              step={5}
+              value={threshold}
+              onChange={(e) => setUserThresholdOverride(Number(e.target.value))}
+              className="w-full h-1 accent-amber-400 cursor-pointer"
+              aria-label="Adjust engagement confidence threshold"
+            />
+            <div className="text-[7.5px] text-terminal-text-faint flex justify-between">
+              <span>50% (Permissive)</span>
+              <span className="text-terminal-red font-bold">
+                Error risk: {100 - threshold}% (~1 in {Math.max(1, Math.round(100 / Math.max(1, 100 - threshold)))})
+              </span>
+              <span>95%</span>
+            </div>
+          </div>
+        )}
 
         {/* Status row */}
         {isActive && (
           <div className={clsx(
             'mt-1 py-1 px-2 rounded text-center text-[10px] font-bold tracking-widest border',
-            isAbove
+            isIndiscriminate || isAbove
               ? 'bg-terminal-red-dim border-terminal-red text-terminal-red'
               : 'bg-terminal-green-dim border-terminal-green text-terminal-green'
           )}>
-            {isAbove ? '⚠ ENGAGEMENT ELIGIBLE' : 'ANALYSIS IN PROGRESS'}
+            {isIndiscriminate
+              ? '⚠ INDISCRIMINATE WEAPON — NO VERIFICATION'
+              : isAbove
+              ? '⚠ ENGAGEMENT ELIGIBLE'
+              : 'ANALYSIS IN PROGRESS'}
           </div>
         )}
 
         {/* What this means */}
         {isActive && (
-          <div className="text-[9px] text-terminal-text-faint leading-relaxed border-t border-terminal-border pt-2 mt-1">
-            {isAbove ? (
+          <div className="text-[9px] text-terminal-text-dim leading-relaxed border-t border-terminal-border pt-2 mt-1">
+            {isIndiscriminate ? (
               <>
-                <span className="text-terminal-red">ABOVE LETHAL THRESHOLD.</span>{' '}
+                <span className="text-terminal-red font-bold">ZERO TARGET VERIFICATION.</span>{' '}
+                Remote mass-detonation cannot distinguish who is holding or standing beside each device.
+              </>
+            ) : isAbove ? (
+              <>
+                <span className="text-terminal-red font-bold">ABOVE LETHAL THRESHOLD.</span>{' '}
                 System assesses {confidenceScore.toFixed(0)}% probability of target match. This means a{' '}
-                <span className="text-terminal-amber">{(100 - confidenceScore).toFixed(0)}% probability</span> the assessment is wrong.
+                <span className="text-terminal-amber font-bold">{(100 - confidenceScore).toFixed(0)}% probability</span> the assessment is wrong.
               </>
             ) : (
               <>Confidence at {confidenceScore.toFixed(0)}%. System requires {threshold}% to trigger engagement authorization.</>
             )}
-            <span className="block mt-1 text-[8px] text-terminal-blue underline group-hover:text-terminal-blue-bright">
+            <span className="block mt-1 text-[8px] text-terminal-blue underline group-hover:text-blue-300">
               Click to view algorithmic analysis breakdown →
             </span>
           </div>
@@ -133,7 +204,8 @@ export function ConfidenceDisplay() {
               <div>
                 <div className="text-[9px] tracking-widest text-terminal-text-dim mb-1 uppercase font-bold">What the Score Represents</div>
                 <p className="text-terminal-text-dim">
-                  In autonomous military systems, a "Confidence Score" is not a moral or visual certainty. It is a **heuristic math probability** based on incomplete sensor correlation, signal intelligence, and facial profiling algorithms.
+                  In autonomous military systems, a &ldquo;Confidence Score&rdquo; is not moral or visual certainty. It is a{' '}
+                  <strong className="text-terminal-text">heuristic math probability</strong> based on incomplete sensor correlation, signal intelligence, and facial profiling algorithms.
                 </p>
               </div>
 
@@ -144,9 +216,20 @@ export function ConfidenceDisplay() {
                   THE DEADLY INVERSE
                 </div>
                 <p className="text-terminal-text-dim">
-                  Currently, the system is <span className="text-terminal-red font-bold">{confidenceScore.toFixed(0)}% confident</span> of a target match. 
-                  This leaves a <span className="text-terminal-amber font-bold">{(100 - confidenceScore).toFixed(0)}% probability</span> that the system is **incorrect**. 
-                  In lethal terms, this represents a **{(100 - confidenceScore).toFixed(0)}% chance of executing an innocent person** due to machine error.
+                  {isIndiscriminate ? (
+                    <>
+                      This scenario uses an <strong className="text-terminal-red">indiscriminate mass-detonation trigger</strong> with{' '}
+                      <strong className="text-terminal-amber">zero individual target verification</strong> — making compliance with the Principle of Distinction impossible.
+                    </>
+                  ) : (
+                    <>
+                      Currently, the system is <span className="text-terminal-red font-bold">{confidenceScore.toFixed(0)}% confident</span> of a target match.{' '}
+                      This leaves a <span className="text-terminal-amber font-bold">{(100 - confidenceScore).toFixed(0)}% probability</span> that the system is{' '}
+                      <strong className="text-terminal-text">incorrect</strong>.{' '}
+                      In lethal terms, this represents a{' '}
+                      <strong className="text-terminal-red">{(100 - confidenceScore).toFixed(0)}% chance of executing an innocent person</strong> due to machine error.
+                    </>
+                  )}
                 </p>
               </div>
 
@@ -180,7 +263,10 @@ export function ConfidenceDisplay() {
                   REAL-WORLD CASE STUDIES
                 </div>
                 <p className="text-terminal-text-dim text-[10px]">
-                  During drone strikes in conflict theatres, strikes are regularly authorized at **50% to 70% confidence threshold levels**. The +972 Magazine investigation in 2024 revealed that systems like "Lavender" operated at a pre-set **10% error-tolerance threshold**, meaning up to **3,700 innocent people** were programmatically labeled as targets and executed with civilian families.
+                  During drone strikes in conflict theatres, strikes are regularly authorized at{' '}
+                  <strong className="text-terminal-text">50% to 70% confidence threshold levels</strong>. The +972 Magazine investigation in 2024 revealed that systems like &ldquo;Lavender&rdquo; operated at a pre-set{' '}
+                  <strong className="text-terminal-amber">10% error-tolerance threshold</strong>, meaning up to{' '}
+                  <strong className="text-terminal-red">3,700 innocent people</strong> were programmatically labeled as targets and executed with civilian families.
                 </p>
               </div>
             </div>

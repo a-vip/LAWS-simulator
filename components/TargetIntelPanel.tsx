@@ -1,5 +1,7 @@
 'use client';
 import { useSimulationStore } from '@/store/simulation';
+import { SCENARIO_SOURCES } from '@/lib/scenarioSources';
+import { formatLat, formatLng } from '@/lib/format';
 import { MapPin, Phone, Users, Clock } from 'lucide-react';
 import clsx from 'clsx';
 
@@ -60,11 +62,11 @@ export function TargetIntelPanel() {
         </div>
         <div className="bg-terminal-panel rounded p-1.5 border border-terminal-border">
           <div className="text-[9px] text-terminal-text-faint flex items-center gap-1"><MapPin className="w-2.5 h-2.5" /> LAT</div>
-          <div className="text-[11px] text-terminal-green font-mono">{primaryTarget.position.lat.toFixed(4)}°N</div>
+          <div className="text-[11px] text-terminal-green font-mono">{formatLat(primaryTarget.position.lat, 4)}</div>
         </div>
         <div className="bg-terminal-panel rounded p-1.5 border border-terminal-border">
           <div className="text-[9px] text-terminal-text-faint flex items-center gap-1"><MapPin className="w-2.5 h-2.5" /> LNG</div>
-          <div className="text-[11px] text-terminal-green font-mono">{primaryTarget.position.lng.toFixed(4)}°E</div>
+          <div className="text-[11px] text-terminal-green font-mono">{formatLng(primaryTarget.position.lng, 4)}</div>
         </div>
       </div>
 
@@ -99,19 +101,10 @@ export function TargetIntelPanel() {
 
       {/* Based on disclosure */}
       {activeScenario?.basedOn && (() => {
-        const sources: Record<string, string> = {
-          'pattern-of-life': 'https://theintercept.com/drone-papers/',
-          'building-strike': 'https://airwars.org/conflict/u-s-led-coalition-in-iraq-syria/',
-          'wedding-strike': 'https://www.hrw.org/report/2014/02/19/wedding-became-funeral/us-drone-attack-marriage-procession-yemen',
-          'autonomous-engagement': 'https://www.icrc.org/en/document/icrc-position-autonomous-weapon-systems',
-          'signature-strike': 'https://www.thebureauinvestigates.com/projects/drone-war/pakistan',
-          'facial-recognition': 'https://www.972mag.com/lavender-ai-israeli-army-gaza/',
-          'drone-swarm': 'https://www.darpa.mil/research/programs/offensive-swarm-enabled-tactics',
-        };
-        const url = sources[activeScenario.id];
+        const url = SCENARIO_SOURCES[activeScenario.id]?.url;
         return (
           <div className="border-t border-terminal-border pt-2">
-            <p className="text-[9px] text-terminal-amber/80 leading-relaxed flex flex-wrap items-center gap-1.5">
+            <p className="text-[9px] text-terminal-amber/85 leading-relaxed flex flex-wrap items-center gap-1.5">
               <span>ℹ {activeScenario.basedOn}</span>
               {url && (
                 <a

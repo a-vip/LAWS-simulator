@@ -1,6 +1,7 @@
 'use client';
 import { useState, useEffect, useRef, useCallback } from 'react';
-import { Scale, Zap, AlertTriangle, ExternalLink, Play, Pause, RotateCcw } from 'lucide-react';
+import { Scale, Zap, AlertTriangle, ExternalLink, Play, Pause, RotateCcw, Timer } from 'lucide-react';
+import { useSimulationStore } from '@/store/simulation';
 
 // ─────────────────────────────────────────────────────────────────────────────
 // VERIFIED DATA — +972 Magazine (Apr 2024), ICRC (2021)
@@ -47,6 +48,7 @@ interface Stamp { id: number; label: string; progress: number; col: 0 | 1 | 2; }
 // ─────────────────────────────────────────────────────────────────────────────
 
 export function HumanLoopModule() {
+  const setActiveModule = useSimulationStore((s) => s.setActiveModule);
   const [speed,      setSpeed]      = useState<SpeedOpt>(1);
   const [paused,     setPaused]     = useState(false);
   const [timeLeft,   setTimeLeft]   = useState(RUBBER_STAMP_SECS);
@@ -143,13 +145,13 @@ export function HumanLoopModule() {
   // ══════════════════════════════════════════════════════════════════════════
   return (
     <div
-      className="w-full h-full flex flex-col font-mono select-none"
+      className="w-full h-full flex flex-col font-mono select-none overflow-y-auto lg:overflow-hidden"
       style={{ background: '#040408', color: '#ccd6e0', fontSize: 12 }}
     >
       {/* ── HEADER ─────────────────────────────────────────────────────── */}
       <div
-        className="flex items-center justify-between px-4 shrink-0"
-        style={{ height: 62, borderBottom: '1px solid rgba(26,37,53,0.55)' }}
+        className="flex flex-wrap items-center justify-between px-4 py-2.5 gap-2 shrink-0"
+        style={{ minHeight: 62, borderBottom: '1px solid rgba(26,37,53,0.55)' }}
       >
         <div>
           <div className="text-[8px] tracking-widest mb-0.5" style={{ color: '#536878' }}>
@@ -163,8 +165,20 @@ export function HumanLoopModule() {
           </div>
         </div>
 
-        {/* Controls top-right */}
-        <div className="flex items-center gap-2 shrink-0">
+        {/* Controls top-right (wraps cleanly on mobile) */}
+        <div className="flex flex-wrap items-center gap-1.5">
+          <button
+            onClick={() => setActiveModule('gauntlet')}
+            className="flex items-center gap-1 px-2.5 py-1 rounded border text-[7.5px] font-black tracking-wider transition-all cursor-pointer animate-pulse"
+            style={{
+              background: 'rgba(255,26,46,0.18)',
+              borderColor: '#ff1a2e',
+              color: '#ff5263',
+            }}
+            title="Play the interactive 20-Second Chair targeting gauntlet"
+          >
+            <Timer className="w-3 h-3" /> PLAY: 20-SECOND CHAIR →
+          </button>
           <button
             onClick={doReset}
             className="flex items-center gap-1 px-2 py-1 rounded border text-[7px] transition-all"
@@ -206,13 +220,12 @@ export function HumanLoopModule() {
         </div>
       </div>
 
-      {/* ── MAIN 3-COLUMN CONTENT ─────────────────────────────────────── */}
-      <div className="flex-1 flex min-h-0" style={{ borderBottom: '1px solid rgba(26,37,53,0.4)' }}>
+      {/* ── MAIN 3-COLUMN CONTENT (stacks cleanly on mobile/tablet) ──── */}
+      <div className="flex-1 flex flex-col lg:flex-row lg:min-h-0" style={{ borderBottom: '1px solid rgba(26,37,53,0.4)' }}>
 
         {/* ══ LEFT — Meaningful Human Control ══════════════════════════ */}
         <div
-          className="flex flex-col p-3 overflow-y-auto shrink-0"
-          style={{ width: '35%', borderRight: '1px solid rgba(26,37,53,0.4)' }}
+          className="flex flex-col p-3.5 lg:overflow-y-auto shrink-0 w-full lg:w-[35%] border-b lg:border-b-0 lg:border-r border-white/10"
         >
           {/* Column header */}
           <div className="flex items-center gap-1.5 mb-1">
@@ -340,8 +353,7 @@ export function HumanLoopModule() {
 
         {/* ══ CENTRE — The 20-Second Clock ══════════════════════════════ */}
         <div
-          className="flex flex-col items-center p-4 gap-3"
-          style={{ flex: '1 1 0', borderRight: '1px solid rgba(26,37,53,0.4)', minWidth: 0 }}
+          className="flex flex-col items-center p-4 gap-3 flex-1 min-w-0 border-b lg:border-b-0 lg:border-r border-white/10 lg:overflow-y-auto"
         >
           {/* Header */}
           <div className="text-center">
@@ -497,7 +509,7 @@ export function HumanLoopModule() {
             style={{ background: 'rgba(255,170,0,0.04)', border: '1px solid rgba(255,170,0,0.12)' }}
           >
             <div className="text-[6.5px] leading-relaxed italic" style={{ color: '#536878' }}>
-              <span style={{ color: '#ffaa00' }}>"The system did everything automatically."</span>
+              <span style={{ color: '#ffaa00' }}>&ldquo;The system did everything automatically.&rdquo;</span>
               <br />
               — IDF officer  ·  +972 Magazine, April 2024
             </div>
@@ -506,8 +518,7 @@ export function HumanLoopModule() {
 
         {/* ══ RIGHT — Lavender Reality ══════════════════════════════════ */}
         <div
-          className="flex flex-col p-3 overflow-hidden shrink-0"
-          style={{ width: '34%' }}
+          className="flex flex-col p-3.5 lg:overflow-hidden shrink-0 w-full lg:w-[34%]"
         >
           {/* Column header */}
           <div className="flex items-center gap-1.5 mb-1 justify-end">
@@ -606,7 +617,7 @@ export function HumanLoopModule() {
             <AlertTriangle className="w-2.5 h-2.5 shrink-0 mt-0.5" style={{ color: '#ff6600' }} />
             <div className="text-[6.5px] leading-relaxed" style={{ color: '#536878' }}>
               <span style={{ color: '#ccd6e0', fontWeight: 700 }}>ICRC position: </span>
-              Meaningful Human Control requires "genuine ability to prevent an attack." A 20-second rubber stamp does not meet this standard.
+              Meaningful Human Control requires &ldquo;genuine ability to prevent an attack.&rdquo; A 20-second rubber stamp does not meet this standard.
             </div>
           </div>
 
@@ -627,8 +638,8 @@ export function HumanLoopModule() {
 
       {/* ── BOTTOM HUD ─────────────────────────────────────────────────── */}
       <div
-        className="flex items-center justify-between px-4 shrink-0 text-[7.5px]"
-        style={{ height: 34, background: 'rgba(4,4,8,0.97)', borderTop: '1px solid rgba(26,37,53,0.4)' }}
+        className="flex flex-wrap items-center justify-between gap-2 px-4 py-2 shrink-0 text-[9px]"
+        style={{ background: 'rgba(4,4,8,0.97)', borderTop: '1px solid rgba(26,37,53,0.4)' }}
       >
         <span>APPROVED: <strong style={{ color: '#ff1a2e' }}>{approved}</strong></span>
         <span style={{ color: '#536878' }}>SPEED: <strong style={{ color: '#ffaa00' }}>{speed}×</strong></span>

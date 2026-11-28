@@ -17,8 +17,10 @@ const SOURCE_DESCS: Record<string, string[]> = {
 };
 
 export function LavenderModule() {
+  const containerRef = useRef<HTMLDivElement>(null);
   const profiles    = useRef<ProfileNode[]>([]);
   const initialized = useRef(false);
+  const lastDimsRef = useRef({ w: 0, h: 0 });
   const ledgerOffset = useRef(0);
   const hitZones    = useRef<HitZone[]>([]);
 
@@ -28,12 +30,14 @@ export function LavenderModule() {
     const panelY = 62;
     hitZones.current = [];
 
-    // Initialize grid of profiles
+    const cellW = (w - 32) / GRID_COLS;
+    const cellH = (h - panelY - 120) / GRID_ROWS;
+    const startY = panelY + 80;
+
+    // Initialize grid of profiles once; reposition cleanly on resize
     if (!initialized.current) {
       initialized.current = true;
-      const cellW = (w - 32) / GRID_COLS;
-      const cellH = (h - panelY - 120) / GRID_ROWS;
-      const startY = panelY + 80;
+      lastDimsRef.current = { w, h };
       for (let row = 0; row < GRID_ROWS; row++) {
         for (let col = 0; col < GRID_COLS; col++) {
           profiles.current.push({
@@ -44,6 +48,17 @@ export function LavenderModule() {
             classified: false,
             flashT: 0,
           });
+        }
+      }
+    } else if (lastDimsRef.current.w !== w || lastDimsRef.current.h !== h) {
+      lastDimsRef.current = { w, h };
+      for (let row = 0; row < GRID_ROWS; row++) {
+        for (let col = 0; col < GRID_COLS; col++) {
+          const p = profiles.current[row * GRID_COLS + col];
+          if (p) {
+            p.x = 16 + col * cellW + cellW / 2;
+            p.y = startY + row * cellH + cellH / 2;
+          }
         }
       }
     }
@@ -79,12 +94,17 @@ export function LavenderModule() {
       col: '#ffaa00',
     });
 
-    // ─── Data source labels ────────────────────────────────────────────────
+    // ─── Data source labels (responsive spacing so narrow screens never clip) ───
     const sources = ['COMMS LOGS', 'VISUAL TRACKING', 'GEO MOVEMENT', 'SOCIAL NETWORK'];
+    const isNarrow = w < 680;
     sources.forEach((s, i) => {
-      const sx = matrixCX - 200 + i * 110;
-      const sy = matrixCY - 30;
-      ctx.font = 'bold 7px "JetBrains Mono", monospace';
+      const sx = isNarrow
+        ? (i % 2 === 0 ? Math.max(12, matrixCX - 155) : matrixCX + 20)
+        : matrixCX - 200 + i * 110;
+      const sy = isNarrow
+        ? (i < 2 ? matrixCY - 34 : matrixCY - 22)
+        : matrixCY - 30;
+      ctx.font = `bold ${isNarrow ? 6.5 : 7}px "JetBrains Mono", monospace`;
       ctx.fillStyle = '#0096ff';
       ctx.fillText(s, sx, sy);
       ctx.strokeStyle = 'rgba(0, 150, 255, 0.2)';
@@ -235,11 +255,15 @@ export function LavenderModule() {
       drawHUDText(ctx, `⚠ 1 IN 10 TARGETS MAY BE NON-COMBATANT — EST. ${errorCount} FALSE POSITIVES`, ledgerX, streamY + 52, '#ffaa00', 8);
     }
 
-    // ─── Right side stats ─────────────────────────────────────────────────
-    drawHUDText(ctx, `PROFILES SCANNED: ${activeProfiles}/${profiles.current.length}`, w - 240, panelY + 12, '#0096ff', 8);
-    drawHUDText(ctx, `THREATS CLASSIFIED: ${classifiedCount}`, w - 240, panelY + 24, '#ff1a2e', 8);
-    drawHUDText(ctx, `THRESHOLD: ${THRESHOLD}/100`, w - 240, panelY + 36, '#ffaa00', 8);
-    drawProgressBar(ctx, w - 240, panelY + 42, 180, 5, activeProfiles / profiles.current.length, '#0096ff');
+    // ─── Right side stats (adapts cleanly on mobile/narrow screens) ────────
+    if (!isNarrow) {
+      drawHUDText(ctx, `PROFILES SCANNED: ${activeProfiles}/${profiles.current.length}`, w - 240, panelY + 12, '#0096ff', 8);
+      drawHUDText(ctx, `THREATS CLASSIFIED: ${classifiedCount}`, w - 240, panelY + 24, '#ff1a2e', 8);
+      drawHUDText(ctx, `THRESHOLD: ${THRESHOLD}/100`, w - 240, panelY + 36, '#ffaa00', 8);
+      drawProgressBar(ctx, w - 240, panelY + 42, 180, 5, activeProfiles / profiles.current.length, '#0096ff');
+    } else {
+      drawHUDText(ctx, `SCANNED: ${activeProfiles}/${profiles.current.length} · FLAGGED: ${classifiedCount}`, 12, panelY + 62, '#ffaa00', 7.5);
+    }
 
     // Stats hit zones
     hitZones.current.push({
@@ -269,10 +293,11 @@ export function LavenderModule() {
   }, []);
 
   return (
-    <div className="relative w-full h-full">
+    <div ref={containerRef} className="relative w-full h-full">
       <div
         className="absolute inset-0"
         onMouseMove={handleMouseMove}
+        onClick={handleMouseMove}
         onMouseLeave={() => setTooltip(null)}
       >
         <ModuleCanvas
@@ -284,10 +309,17 @@ export function LavenderModule() {
       </div>
 
       {/* Tooltip */}
-      {tooltip && (
+      {tooltip && (() => {
+        const cw = containerRef.current?.offsetWidth ?? 900;
+        const ch = containerRef.current?.offsetHeight ?? 600;
+        return (
         <div
           className="absolute pointer-events-none z-50 font-mono"
-          style={{ left: Math.min(tooltip.x + 14, window.innerWidth - 260), top: Math.max(70, tooltip.y - 92), maxWidth: 250 }}
+          style={{
+            left: Math.max(8, Math.min(tooltip.x + 14, cw - 262)),
+            top: Math.max(70, Math.min(tooltip.y - 92, ch - 160)),
+            maxWidth: 250,
+          }}
         >
           <div style={{
             background:    'rgba(4,6,12,0.97)',
@@ -304,7 +336,8 @@ export function LavenderModule() {
             ))}
           </div>
         </div>
-      )}
+        );
+      })()}
     </div>
   );
 }

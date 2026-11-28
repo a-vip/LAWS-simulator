@@ -1,149 +1,27 @@
 'use client';
-import { useState } from 'react';
-import { X, ChevronDown, ExternalLink, ShieldAlert } from 'lucide-react';
-
-// Real treaty data sourced from:
-// - ICRC Treaty Database: https://ihl-databases.icrc.org
-// - UN CCW Group of Governmental Experts documents
-// - Stop Killer Robots country position tracker
-// - UNIDIR LAWS database
-// Last updated: June 2025
-
-type TreatyStatus = 'party' | 'signatory' | 'observer' | '-';
-type LawsPosition = 'PRO' | 'NEUTRAL' | 'MIXED' | 'AGAINST';
-
-interface CountryData {
-  name: string;
-  position: LawsPosition;
-  positionNote: string;
-  gc: TreatyStatus;        // Geneva Conventions I-IV
-  ccw: TreatyStatus;       // Convention on Certain Conventional Weapons
-  ccw2: TreatyStatus;      // CCW Amended Protocol II (landmines)
-  ccw5: TreatyStatus;      // CCW Protocol V (explosive remnants of war)
-  icc: TreatyStatus;       // Rome Statute / ICC
-  un: boolean;             // Submitted a LAWS working paper to CCW GGE
-  source: string;
-}
-
-const TREATY_DATA: CountryData[] = [
-  // AGAINST — Oppose/Block Binding Treaty
-  {
-    name: 'United States', position: 'AGAINST', positionNote: 'Opposes a binding instrument; advocates for non-binding political declaration only. DoD Directive 3000.09 governs autonomy.',
-    gc: 'party', ccw: 'party', ccw2: 'party', ccw5: 'party', icc: '-', un: true,
-    source: 'https://undocs.org/CCW/GGE.1/2023/WP.4',
-  },
-  {
-    name: 'Russia', position: 'AGAINST', positionNote: 'Formally opposes any treaty on LAWS; considers existing IHL sufficient. Has submitted GGE papers opposing new instruments.',
-    gc: 'party', ccw: 'party', ccw2: 'party', ccw5: 'party', icc: '-', un: true,
-    source: 'https://undocs.org/CCW/GGE.1/2023/WP.5',
-  },
-  {
-    name: 'Israel', position: 'AGAINST', positionNote: 'No binding treaty; existing IHL is adequate. Significant LAWS developer and user — Project Lavender, Gospel AI systems documented.',
-    gc: 'party', ccw: '-', ccw2: '-', ccw5: '-', icc: '-', un: false,
-    source: 'https://www.972mag.com/mass-assassination-factory-israel-calculated-bombing-gaza/',
-  },
-  {
-    name: 'India', position: 'AGAINST', positionNote: 'Opposes a binding treaty; wants technology-neutral approach. Developing autonomous weapons capabilities.',
-    gc: 'party', ccw: 'party', ccw2: 'party', ccw5: '-', icc: '-', un: true,
-    source: 'https://disarmament.unoda.org/en/our-work/conventional-arms/convention-certain-conventional-weapons',
-  },
-  {
-    name: 'South Korea', position: 'AGAINST', positionNote: 'Cautious; supports principles-based approach. Operates autonomous sentry guns (SGR-A1) along DMZ.',
-    gc: 'party', ccw: 'party', ccw2: 'party', ccw5: '-', icc: 'party', un: false,
-    source: 'https://undocs.org/CCW/GGE.1/2023/WP.4',
-  },
-  // NEUTRAL — Voluntary Regulation Only
-  {
-    name: 'United Kingdom', position: 'NEUTRAL', positionNote: 'Supports political declaration only; developing responsible AI in defence policy. Not committed to binding norms.',
-    gc: 'party', ccw: 'party', ccw2: 'party', ccw5: 'party', icc: 'party', un: true,
-    source: 'https://undocs.org/CCW/GGE.1/2023/WP.4',
-  },
-  {
-    name: 'France', position: 'NEUTRAL', positionNote: 'Favours political declaration and code of conduct. Abstained from pro-treaty resolutions at UN First Committee 2023.',
-    gc: 'party', ccw: 'party', ccw2: 'party', ccw5: 'party', icc: 'party', un: true,
-    source: 'https://undocs.org/CCW/GGE.1/2023/WP.4',
-  },
-  {
-    name: 'Germany', position: 'NEUTRAL', positionNote: 'Supports non-binding guiding principles in GGE. Signed the political declaration on LAWS with US, UK, France (Nov 2023).',
-    gc: 'party', ccw: 'party', ccw2: 'party', ccw5: 'party', icc: 'party', un: true,
-    source: 'https://undocs.org/CCW/GGE.1/2023/WP.4',
-  },
-  {
-    name: 'Japan', position: 'NEUTRAL', positionNote: 'Cautious, national security concerns. Supports GGE process but no position on binding instrument.',
-    gc: 'party', ccw: 'party', ccw2: 'party', ccw5: '-', icc: 'party', un: true,
-    source: 'https://undocs.org/CCW/GGE.1/2023/WP.4',
-  },
-  {
-    name: 'Australia', position: 'NEUTRAL', positionNote: 'Supports principles-based approach within CCW. Engages in AUKUS tech sharing including autonomy programmes.',
-    gc: 'party', ccw: 'party', ccw2: 'party', ccw5: 'party', icc: 'party', un: true,
-    source: 'https://undocs.org/CCW/GGE.1/2023/WP.4',
-  },
-  // MIXED — Conditional Support
-  {
-    name: 'China', position: 'MIXED', positionNote: 'Submitted prohibition proposal to CCW in 2019; unclear if genuine or tactical. Largest LAWS developer globally alongside US.',
-    gc: 'party', ccw: 'party', ccw2: 'party', ccw5: 'party', icc: '-', un: true,
-    source: 'https://undocs.org/CCW/GGE.1/2019/WP.1',
-  },
-  {
-    name: 'Brazil', position: 'MIXED', positionNote: 'Co-sponsored 2023 UN First Committee resolution on LAWS. Supports negotiating a new legal instrument but not a total ban.',
-    gc: 'party', ccw: 'party', ccw2: 'party', ccw5: 'party', icc: 'party', un: true,
-    source: 'https://www.stopkillerrobots.org/',
-  },
-  {
-    name: 'Turkey', position: 'MIXED', positionNote: 'Operates KARGU-2 loitering munition (documented in UN Libya report 2021). Officially supports developing international norms.',
-    gc: 'party', ccw: 'party', ccw2: 'party', ccw5: '-', icc: '-', un: true,
-    source: 'https://undocs.org/S/2021/229',
-  },
-  {
-    name: 'Pakistan', position: 'MIXED', positionNote: 'Advocates new international legal instrument; concerned by LAWS proliferation. Submitted GGE working papers.',
-    gc: 'party', ccw: 'party', ccw2: 'party', ccw5: '-', icc: '-', un: true,
-    source: 'https://disarmament.unoda.org/en/our-work/conventional-arms/convention-certain-conventional-weapons',
-  },
-  // PRO — Support Binding Treaty
-  {
-    name: 'Austria', position: 'PRO', positionNote: 'Leading LAWS disarmament advocate. Submitted key working papers, co-hosts Vienna Conference on LAWS. Wants preemptive prohibition.',
-    gc: 'party', ccw: 'party', ccw2: 'party', ccw5: 'party', icc: 'party', un: true,
-    source: 'https://disarmament.unoda.org/en/our-work/conventional-arms/convention-certain-conventional-weapons',
-  },
-  {
-    name: 'New Zealand', position: 'PRO', positionNote: 'Supports binding international treaty. Voted yes on UN First Committee resolution 2023. Member of the Group of Friends on LAWS.',
-    gc: 'party', ccw: 'party', ccw2: 'party', ccw5: 'party', icc: 'party', un: true,
-    source: 'https://www.stopkillerrobots.org/',
-  },
-  {
-    name: 'Panama', position: 'PRO', positionNote: 'Co-sponsored 2023 UNGA LAWS resolution; strong advocate for new binding norms.',
-    gc: 'party', ccw: 'party', ccw2: 'signatory', ccw5: 'party', icc: 'party', un: false,
-    source: 'https://www.stopkillerrobots.org/',
-  },
-  {
-    name: 'Costa Rica', position: 'PRO', positionNote: 'Diplomatically active in disarmament; supports preemptive prohibition of LAWS. Voted for 2023 UNGA resolution.',
-    gc: 'party', ccw: 'party', ccw2: 'party', ccw5: 'party', icc: 'party', un: false,
-    source: 'https://www.stopkillerrobots.org/',
-  },
-  {
-    name: 'Mexico', position: 'PRO', positionNote: 'Strong advocate for a binding legal instrument within the UN framework. Co-authored Latin American LAWS joint paper.',
-    gc: 'party', ccw: 'party', ccw2: 'party', ccw5: '-', icc: 'party', un: true,
-    source: 'https://disarmament.unoda.org/en/our-work/conventional-arms/convention-certain-conventional-weapons',
-  },
-  {
-    name: 'Egypt', position: 'PRO', positionNote: 'Speaks for African Group; supports new binding treaty at GGE. Submitted joint African position paper.',
-    gc: 'party', ccw: 'party', ccw2: '-', ccw5: '-', icc: '-', un: true,
-    source: 'https://disarmament.unoda.org/en/our-work/conventional-arms/convention-certain-conventional-weapons',
-  },
-];
+import { Fragment, useState, useMemo } from 'react';
+import {
+  TREATY_COUNTRIES,
+  generateAdvocacyLetter,
+  getDaysTo2028Deadline,
+  type CountryTreatyRecord,
+  type LawsPosition,
+  type TreatyStatus,
+} from '@/lib/engine/treatyData';
+import { X, ExternalLink, ShieldAlert, Search, Mail, Copy, Check, Clock, FileText } from 'lucide-react';
 
 const POSITION_CONFIG: Record<LawsPosition, { label: string; color: string; bg: string; borderColor: string }> = {
   AGAINST: { label: 'AGAINST', color: '#ff1a2e', bg: 'rgba(255,26,46,0.12)', borderColor: 'rgba(255,26,46,0.35)' },
   NEUTRAL: { label: 'NEUTRAL', color: '#ffaa00', bg: 'rgba(255,170,0,0.12)', borderColor: 'rgba(255,170,0,0.35)' },
-  MIXED:   { label: 'MIXED',   color: '#a855f7', bg: 'rgba(168,85,247,0.12)', borderColor: 'rgba(168,85,247,0.35)' },
-  PRO:     { label: 'PRO',     color: '#00d47e', bg: 'rgba(0,212,126,0.12)',  borderColor: 'rgba(0,212,126,0.35)' },
+  MIXED: { label: 'MIXED', color: '#a855f7', bg: 'rgba(168,85,247,0.12)', borderColor: 'rgba(168,85,247,0.35)' },
+  PRO: { label: 'PRO', color: '#00d47e', bg: 'rgba(0,212,126,0.12)', borderColor: 'rgba(0,212,126,0.35)' },
 };
 
 const SECTION_LABELS: Record<LawsPosition, string> = {
   AGAINST: 'OPPOSE / BLOCK BINDING TREATY',
-  NEUTRAL: 'NEUTRAL — VOLUNTARY REGULATION ONLY',
-  MIXED:   'MIXED / CONDITIONAL SUPPORT',
-  PRO:     'SUPPORT BINDING TREATY',
+  NEUTRAL: 'NEUTRAL — VOLUNTARY POLITICAL DECLARATIONS ONLY',
+  MIXED: 'MIXED / CONDITIONAL POSITIONS',
+  PRO: 'CHAMPIONS OF A LEGALLY BINDING TREATY',
 };
 
 const GROUP_ORDER: LawsPosition[] = ['AGAINST', 'NEUTRAL', 'MIXED', 'PRO'];
@@ -155,239 +33,506 @@ function TreatyCheck({ status }: { status: TreatyStatus }) {
   return <span style={{ color: '#2d3748' }}>—</span>;
 }
 
-interface IHLPolicyModalProps {
-  onClose: () => void;
+function VotePill({ vote }: { vote: CountryTreatyRecord['unga79Vote'] }) {
+  const color = vote === 'YES' ? '#00d47e' : vote === 'NO' ? '#ff1a2e' : '#ffaa00';
+  return (
+    <span
+      style={{
+        fontSize: '7.5px',
+        fontWeight: 800,
+        color,
+        border: `1px solid ${color}44`,
+        background: `${color}15`,
+        padding: '1px 4px',
+        borderRadius: '3px',
+      }}
+    >
+      {vote}
+    </span>
+  );
 }
 
-export function IHLPolicyModal({ onClose }: IHLPolicyModalProps) {
+interface IHLPolicyModalProps {
+  onClose: () => void;
+  contextScenarioTitle?: string;
+  contextApplicableLaw?: string;
+  contextAdvocacyAsk?: string;
+}
+
+export function IHLPolicyModal({
+  onClose,
+  contextScenarioTitle,
+  contextApplicableLaw,
+  contextAdvocacyAsk,
+}: IHLPolicyModalProps) {
   const [hoveredRow, setHoveredRow] = useState<string | null>(null);
-  const [expandedRow, setExpandedRow] = useState<string | null>(null);
+  const [expandedRow, setExpandedRow] = useState<string | null>('US');
   const [sortGroup, setSortGroup] = useState<LawsPosition | 'ALL'>('ALL');
+  const [search, setSearch] = useState('');
+  const [copiedCode, setCopiedCode] = useState<string | null>(null);
 
-  const grouped = GROUP_ORDER.reduce((acc, pos) => {
-    acc[pos] = TREATY_DATA.filter((c) => c.position === pos);
-    return acc;
-  }, {} as Record<LawsPosition, CountryData[]>);
+  const daysRemaining = useMemo(() => getDaysTo2028Deadline(), []);
 
-  const filtered = sortGroup === 'ALL'
-    ? TREATY_DATA
-    : TREATY_DATA.filter((c) => c.position === sortGroup);
+  const filteredCountries = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    return TREATY_COUNTRIES.filter((c) => {
+      const matchesPos = sortGroup === 'ALL' || c.position === sortGroup;
+      const matchesQ = !q || c.name.toLowerCase().includes(q) || c.region.toLowerCase().includes(q) || c.code.toLowerCase().includes(q);
+      return matchesPos && matchesQ;
+    });
+  }, [sortGroup, search]);
 
-  const displayGroups = sortGroup === 'ALL'
-    ? GROUP_ORDER.map((g) => ({ pos: g, countries: grouped[g] }))
-    : [{ pos: sortGroup, countries: filtered }];
+  const displayGroups = useMemo(() => {
+    const groups = sortGroup === 'ALL' ? GROUP_ORDER : [sortGroup];
+    return groups
+      .map((pos) => ({
+        pos,
+        countries: filteredCountries.filter((c) => c.position === pos),
+      }))
+      .filter((g) => g.countries.length > 0);
+  }, [sortGroup, filteredCountries]);
 
   const colStyle: React.CSSProperties = {
-    fontFamily: 'monospace', fontSize: '8px', color: '#536878', fontWeight: 700,
-    letterSpacing: '0.5px', padding: '4px 6px', textAlign: 'center' as const,
+    fontFamily: 'monospace',
+    fontSize: '8px',
+    color: '#6e8499',
+    fontWeight: 700,
+    letterSpacing: '0.5px',
+    padding: '5px 6px',
+    textAlign: 'center' as const,
+  };
+
+  const handleCopyLetter = (c: CountryTreatyRecord) => {
+    const text = generateAdvocacyLetter(c, contextScenarioTitle, contextApplicableLaw, contextAdvocacyAsk);
+    navigator.clipboard?.writeText(text).then(() => {
+      setCopiedCode(c.code);
+      setTimeout(() => setCopiedCode(null), 2500);
+    });
   };
 
   return (
     <div
       onClick={onClose}
       style={{
-        position: 'fixed', inset: 0,
-        background: 'rgba(0,0,0,0.85)', backdropFilter: 'blur(5px)',
+        position: 'fixed',
+        inset: 0,
+        background: 'rgba(0,0,0,0.86)',
+        backdropFilter: 'blur(5px)',
         zIndex: 99999,
-        display: 'flex', alignItems: 'center', justifyContent: 'center',
-        padding: '16px',
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'center',
+        padding: '14px',
         overflow: 'hidden',
       }}
     >
       <div
         onClick={(e) => e.stopPropagation()}
         style={{
-          width: '740px', maxWidth: '100%',
-          height: 'min(680px, calc(100vh - 32px))',
+          width: '860px',
+          maxWidth: '100%',
+          height: 'min(740px, calc(100vh - 28px))',
           background: 'rgba(5, 8, 14, 0.99)',
-          border: '1px solid rgba(0, 150, 255, 0.25)',
-          borderRadius: '10px', display: 'flex', flexDirection: 'column', overflow: 'hidden',
-          boxShadow: '0 24px 80px rgba(0,0,0,0.9), 0 0 40px rgba(0,150,255,0.08)',
+          border: '1px solid rgba(0, 150, 255, 0.3)',
+          borderRadius: '10px',
+          display: 'flex',
+          flexDirection: 'column',
+          overflow: 'hidden',
+          boxShadow: '0 24px 80px rgba(0,0,0,0.92), 0 0 40px rgba(0,150,255,0.1)',
           fontFamily: 'monospace',
           position: 'relative',
         }}
       >
         {/* Header */}
-        <div style={{
-          padding: '12px 16px', borderBottom: '1px solid rgba(0,150,255,0.15)',
-          background: 'rgba(0,150,255,0.04)', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexShrink: 0,
-        }}>
+        <div
+          style={{
+            padding: '12px 16px',
+            borderBottom: '1px solid rgba(0,150,255,0.18)',
+            background: 'rgba(0,150,255,0.05)',
+            display: 'flex',
+            justifyContent: 'space-between',
+            alignItems: 'center',
+            gap: '10px',
+            flexShrink: 0,
+          }}
+        >
           <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-            <ShieldAlert size={14} style={{ color: '#ff1a2e' }} />
+            <ShieldAlert size={16} style={{ color: '#ff1a2e' }} />
             <div>
-              <div style={{ fontSize: '11px', fontWeight: 800, color: '#ffffff', letterSpacing: '0.12em' }}>
-                LAWS TREATY &amp; INSTRUMENT OBLIGATIONS
+              <div style={{ fontSize: '11.5px', fontWeight: 900, color: '#ffffff', letterSpacing: '0.1em' }}>
+                2026–2028 UN TREATY TRACKER &amp; ADVOCACY ACTION ENGINE
               </div>
-              <div style={{ fontSize: '8px', color: '#536878', marginTop: '1px', letterSpacing: '0.05em' }}>
-                CCW GGE DATA · ICRC TREATY DB · UN FIRST COMMITTEE VOTES · STOP KILLER ROBOTS
+              <div style={{ fontSize: '8.5px', color: '#829ab1', marginTop: '1px' }}>
+                UNGA Res. 79/62 (166–3–15) · Oct 2026 First Committee (163 FOR) · Nov 2026 CCW RevCon Mandate
               </div>
             </div>
           </div>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-            <span style={{
-              fontSize: '8px', fontWeight: 700, color: '#00d47e',
-              background: 'rgba(0,212,126,0.1)', border: '1px solid rgba(0,212,126,0.3)',
-              padding: '2px 6px', borderRadius: '3px', letterSpacing: '0.5px',
-            }}>STATUS</span>
-            <button onClick={onClose} style={{
-              background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(255,255,255,0.08)',
-              color: '#ffffff', cursor: 'pointer', display: 'flex', alignItems: 'center',
-              justifyContent: 'center', padding: '5px', borderRadius: '5px', transition: 'all 0.2s',
-            }}
-              onMouseEnter={(e) => { e.currentTarget.style.background = 'rgba(239,68,68,0.2)'; e.currentTarget.style.borderColor = 'rgba(239,68,68,0.4)'; }}
-              onMouseLeave={(e) => { e.currentTarget.style.background = 'rgba(255,255,255,0.04)'; e.currentTarget.style.borderColor = 'rgba(255,255,255,0.08)'; }}
-            ><X size={12} /></button>
+
+          <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexShrink: 0 }}>
+            <span
+              style={{
+                fontSize: '8.5px',
+                fontWeight: 800,
+                color: '#ffaa00',
+                background: 'rgba(255,170,0,0.12)',
+                border: '1px solid rgba(255,170,0,0.4)',
+                padding: '3px 8px',
+                borderRadius: '4px',
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '5px',
+              }}
+            >
+              <Clock size={11} />
+              {daysRemaining} DAYS TO 2028 DEADLINE
+            </span>
+            <button
+              onClick={onClose}
+              style={{
+                background: 'rgba(255,255,255,0.05)',
+                border: '1px solid rgba(255,255,255,0.12)',
+                color: '#ffffff',
+                cursor: 'pointer',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                padding: '5px',
+                borderRadius: '5px',
+              }}
+              aria-label="Close treaty tracker"
+            >
+              <X size={13} />
+            </button>
           </div>
         </div>
 
-        {/* Legend + filter */}
-        <div style={{ padding: '10px 16px', borderBottom: '1px solid rgba(255,255,255,0.05)', flexShrink: 0, background: 'rgba(0,0,0,0.2)' }}>
-          <div style={{ display: 'flex', flexWrap: 'wrap', gap: '12px', fontSize: '8.5px', color: '#536878', marginBottom: '8px' }}>
-            <span><b style={{ color: '#ccd6e0' }}>GC</b> = Geneva Conventions I–IV</span>
-            <span><b style={{ color: '#ccd6e0' }}>CCW</b> = Conv. Certain Conventional Weapons</span>
-            <span><b style={{ color: '#ccd6e0' }}>CCW-II</b> = CCW Amended Protocol II (mines)</span>
-            <span><b style={{ color: '#ccd6e0' }}>CCW-V</b> = CCW Protocol V (explosive remnants)</span>
-            <span><b style={{ color: '#ccd6e0' }}>ICC</b> = Rome Statute</span>
-            <span><span style={{ color: '#00d47e' }}>✓</span> = party &nbsp; <span style={{ color: '#ffaa00' }}>◎</span> = signatory &nbsp; <span style={{ color: '#2d3748' }}>—</span> = not party</span>
+        {/* Search + Filter Bar */}
+        <div
+          style={{
+            padding: '10px 16px',
+            borderBottom: '1px solid rgba(255,255,255,0.06)',
+            flexShrink: 0,
+            background: 'rgba(0,0,0,0.28)',
+            display: 'flex',
+            flexDirection: 'column',
+            gap: '8px',
+          }}
+        >
+          <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: '8px' }}>
+            {/* Search */}
+            <div style={{ position: 'relative', flex: '1 1 220px', maxWidth: '300px' }}>
+              <Search size={12} style={{ position: 'absolute', left: '9px', top: '50%', transform: 'translateY(-50%)', color: '#6e8499' }} />
+              <input
+                type="text"
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                placeholder="Search your country or region..."
+                style={{
+                  width: '100%',
+                  background: 'rgba(0,0,0,0.45)',
+                  border: '1px solid rgba(255,255,255,0.14)',
+                  borderRadius: '4px',
+                  padding: '5px 8px 5px 27px',
+                  fontSize: '9.5px',
+                  color: '#e2ebf4',
+                  fontFamily: 'monospace',
+                  outline: 'none',
+                }}
+              />
+            </div>
+
+            {/* Position filter tabs */}
+            <div style={{ display: 'flex', gap: '5px', flexWrap: 'wrap' }}>
+              {(['ALL', ...GROUP_ORDER] as (LawsPosition | 'ALL')[]).map((pos) => {
+                const cfg =
+                  pos === 'ALL'
+                    ? { color: '#0096ff', bg: 'rgba(0,150,255,0.14)', borderColor: 'rgba(0,150,255,0.4)', label: 'ALL (24)' }
+                    : POSITION_CONFIG[pos];
+                const active = sortGroup === pos;
+                return (
+                  <button
+                    key={pos}
+                    onClick={() => setSortGroup(pos)}
+                    style={{
+                      fontSize: '8px',
+                      fontWeight: 800,
+                      padding: '4px 8px',
+                      borderRadius: '3px',
+                      cursor: 'pointer',
+                      fontFamily: 'monospace',
+                      letterSpacing: '0.5px',
+                      background: active ? cfg.bg : 'transparent',
+                      color: active ? cfg.color : '#829ab1',
+                      border: `1px solid ${active ? cfg.borderColor : 'rgba(255,255,255,0.08)'}`,
+                    }}
+                  >
+                    {cfg.label}
+                  </button>
+                );
+              })}
+            </div>
           </div>
-          {/* Position filter tabs */}
-          <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap' }}>
-            {(['ALL', ...GROUP_ORDER] as (LawsPosition | 'ALL')[]).map((pos) => {
-              const cfg = pos === 'ALL' ? { color: '#0096ff', bg: 'rgba(0,150,255,0.1)', borderColor: 'rgba(0,150,255,0.3)', label: 'ALL' } : POSITION_CONFIG[pos];
-              const active = sortGroup === pos;
-              return (
-                <button
-                  key={pos}
-                  onClick={() => setSortGroup(pos)}
-                  style={{
-                    fontSize: '8px', fontWeight: 700, padding: '3px 8px', borderRadius: '3px',
-                    cursor: 'pointer', fontFamily: 'monospace', letterSpacing: '0.5px',
-                    background: active ? cfg.bg : 'transparent',
-                    color: active ? cfg.color : '#536878',
-                    border: `1px solid ${active ? cfg.borderColor : 'rgba(255,255,255,0.08)'}`,
-                    transition: 'all 0.15s',
-                  }}
-                >{pos === 'ALL' ? 'ALL STATES' : POSITION_CONFIG[pos].label}</button>
-              );
-            })}
+
+          <div style={{ fontSize: '8px', color: '#829ab1', display: 'flex', flexWrap: 'wrap', gap: '10px' }}>
+            <span>Click any country row to inspect its 2026 UN voting record and generate a tailored advocacy letter.</span>
+            <span style={{ color: '#00d47e' }}>✓ Party · ◎ Signatory · — Non-Party</span>
           </div>
         </div>
 
-        {/* Table */}
-        <div style={{ overflowY: 'auto', flex: 1, minHeight: 0 }} className="ihl-table-scroll">
-          <table style={{ width: '100%', borderCollapse: 'collapse' }}>
-            <thead style={{ position: 'sticky', top: 0, background: 'rgba(5,8,14,0.98)', zIndex: 1 }}>
+        {/* Table (horizontally scrollable cleanly on narrow mobile viewports) */}
+        <div style={{ overflowY: 'auto', overflowX: 'auto', flex: 1, minHeight: 0 }} className="ihl-table-scroll">
+          <table style={{ width: '100%', minWidth: '520px', borderCollapse: 'collapse' }}>
+            <thead style={{ position: 'sticky', top: 0, background: 'rgba(5,8,14,0.98)', zIndex: 2 }}>
               <tr>
-                <th style={{ ...colStyle, textAlign: 'left', padding: '8px 16px', width: '160px' }}>STATE</th>
-                <th style={{ ...colStyle, width: '100px' }}>POSITION</th>
+                <th style={{ ...colStyle, textAlign: 'left', padding: '8px 16px', width: '170px' }}>STATE</th>
+                <th style={{ ...colStyle, width: '92px' }}>STANCE</th>
+                <th style={{ ...colStyle, width: '72px' }}>UNGA 79/62</th>
+                <th style={{ ...colStyle, width: '72px' }}>2026 VOTE</th>
                 <th style={{ ...colStyle }}>GC</th>
                 <th style={{ ...colStyle }}>CCW</th>
-                <th style={{ ...colStyle }}>CCW-II</th>
-                <th style={{ ...colStyle }}>CCW-V</th>
                 <th style={{ ...colStyle }}>ICC</th>
-                <th style={{ ...colStyle }}>GGE</th>
+                <th style={{ ...colStyle }}>ACTION</th>
               </tr>
             </thead>
             <tbody>
               {displayGroups.map(({ pos, countries }) => (
-                <>
-                  {/* Group header row */}
-                  <tr key={`group-${pos}`}>
-                    <td colSpan={8} style={{
-                      padding: '5px 16px', fontSize: '7.5px', fontWeight: 700,
-                      letterSpacing: '0.8px', color: POSITION_CONFIG[pos].color,
-                      background: POSITION_CONFIG[pos].bg, borderTop: '1px solid rgba(255,255,255,0.04)',
-                    }}>
-                      {SECTION_LABELS[pos]}
+                <Fragment key={`group-${pos}`}>
+                  <tr>
+                    <td
+                      colSpan={8}
+                      style={{
+                        padding: '5px 16px',
+                        fontSize: '7.5px',
+                        fontWeight: 800,
+                        letterSpacing: '0.8px',
+                        color: POSITION_CONFIG[pos].color,
+                        background: POSITION_CONFIG[pos].bg,
+                        borderTop: '1px solid rgba(255,255,255,0.05)',
+                      }}
+                    >
+                      {SECTION_LABELS[pos]} ({countries.length})
                     </td>
                   </tr>
                   {countries.map((c) => {
                     const cfg = POSITION_CONFIG[c.position];
-                    const isHovered = hoveredRow === c.name;
-                    const isExpanded = expandedRow === c.name;
+                    const isHovered = hoveredRow === c.code;
+                    const isExpanded = expandedRow === c.code;
+                    const letterText = isExpanded
+                      ? generateAdvocacyLetter(c, contextScenarioTitle, contextApplicableLaw, contextAdvocacyAsk)
+                      : '';
+                    const mailtoHref = isExpanded
+                      ? `mailto:?subject=${encodeURIComponent(
+                          `Urgent: Support a Legally Binding Autonomous Weapons Treaty (${c.name} — 2028 UN Mandate)`
+                        )}&body=${encodeURIComponent(letterText)}`
+                      : '';
+
                     return (
-                      <>
+                      <Fragment key={c.code}>
                         <tr
-                          key={c.name}
-                          onClick={() => setExpandedRow(isExpanded ? null : c.name)}
-                          onMouseEnter={() => setHoveredRow(c.name)}
+                          onClick={() => setExpandedRow(isExpanded ? null : c.code)}
+                          onMouseEnter={() => setHoveredRow(c.code)}
                           onMouseLeave={() => setHoveredRow(null)}
                           style={{
                             cursor: 'pointer',
-                            background: isHovered || isExpanded ? 'rgba(255,255,255,0.035)' : 'transparent',
-                            borderBottom: '1px solid rgba(255,255,255,0.03)',
-                            transition: 'background 0.15s',
+                            background: isHovered || isExpanded ? 'rgba(255,255,255,0.04)' : 'transparent',
+                            borderBottom: '1px solid rgba(255,255,255,0.04)',
                           }}
                         >
-                          <td style={{ padding: '7px 16px', fontSize: '10.5px', fontWeight: isExpanded ? 700 : 500, color: isExpanded ? '#ffffff' : '#ccd6e0' }}>
+                          <td style={{ padding: '7px 16px', fontSize: '10.5px', fontWeight: isExpanded ? 800 : 600, color: isExpanded ? '#ffffff' : '#d4dee8' }}>
                             {c.name}
+                            <span style={{ fontSize: '8px', color: '#6e8499', marginLeft: '6px' }}>{c.region}</span>
                           </td>
                           <td style={{ textAlign: 'center', padding: '7px 6px' }}>
-                            <span style={{
-                              fontSize: '8px', fontWeight: 800, padding: '2px 6px', borderRadius: '3px',
-                              color: cfg.color, background: cfg.bg, border: `1px solid ${cfg.borderColor}`,
-                              letterSpacing: '0.4px',
-                            }}>{cfg.label}</span>
+                            <span
+                              style={{
+                                fontSize: '8px',
+                                fontWeight: 800,
+                                padding: '2px 6px',
+                                borderRadius: '3px',
+                                color: cfg.color,
+                                background: cfg.bg,
+                                border: `1px solid ${cfg.borderColor}`,
+                              }}
+                            >
+                              {cfg.label}
+                            </span>
                           </td>
-                          <td style={{ textAlign: 'center', fontSize: '11px', padding: '7px 6px' }}><TreatyCheck status={c.gc} /></td>
-                          <td style={{ textAlign: 'center', fontSize: '11px', padding: '7px 6px' }}><TreatyCheck status={c.ccw} /></td>
-                          <td style={{ textAlign: 'center', fontSize: '11px', padding: '7px 6px' }}><TreatyCheck status={c.ccw2} /></td>
-                          <td style={{ textAlign: 'center', fontSize: '11px', padding: '7px 6px' }}><TreatyCheck status={c.ccw5} /></td>
-                          <td style={{ textAlign: 'center', fontSize: '11px', padding: '7px 6px' }}><TreatyCheck status={c.icc} /></td>
-                          <td style={{ textAlign: 'center', fontSize: '10px', padding: '7px 6px', color: c.un ? '#00d47e' : '#2d3748', fontWeight: 700 }}>
-                            {c.un ? '✓' : '—'}
+                          <td style={{ textAlign: 'center', padding: '7px 4px' }}>
+                            <VotePill vote={c.unga79Vote} />
+                          </td>
+                          <td style={{ textAlign: 'center', padding: '7px 4px' }}>
+                            <VotePill vote={c.unga2026Vote} />
+                          </td>
+                          <td style={{ textAlign: 'center', fontSize: '11px', padding: '7px 6px' }}>
+                            <TreatyCheck status={c.gc} />
+                          </td>
+                          <td style={{ textAlign: 'center', fontSize: '11px', padding: '7px 6px' }}>
+                            <TreatyCheck status={c.ccw} />
+                          </td>
+                          <td style={{ textAlign: 'center', fontSize: '11px', padding: '7px 6px' }}>
+                            <TreatyCheck status={c.icc} />
+                          </td>
+                          <td style={{ textAlign: 'center', padding: '7px 6px' }}>
+                            <span
+                              style={{
+                                fontSize: '8px',
+                                fontWeight: 800,
+                                color: '#38bdf8',
+                                border: '1px solid rgba(56,189,248,0.35)',
+                                padding: '2px 6px',
+                                borderRadius: '3px',
+                                background: 'rgba(56,189,248,0.08)',
+                              }}
+                            >
+                              {isExpanded ? 'HIDE' : 'LETTER ▾'}
+                            </span>
                           </td>
                         </tr>
+
                         {isExpanded && (
-                          <tr key={`${c.name}-detail`}>
-                            <td colSpan={8} style={{
-                              padding: '8px 16px 12px 32px',
-                              background: 'rgba(0,0,0,0.35)', borderBottom: '1px solid rgba(255,255,255,0.05)',
-                            }}>
-                              <div style={{ fontSize: '9px', color: '#8892a4', lineHeight: '1.55', marginBottom: '6px' }}>
+                          <tr>
+                            <td
+                              colSpan={8}
+                              style={{
+                                padding: '12px 18px 16px 24px',
+                                background: 'rgba(4, 10, 20, 0.9)',
+                                borderBottom: '1px solid rgba(0,150,255,0.2)',
+                              }}
+                            >
+                              <div style={{ fontSize: '9.5px', color: '#cbd5e1', lineHeight: 1.55, marginBottom: '10px' }}>
+                                <strong style={{ color: cfg.color }}>DIPLOMATIC ASSESSMENT: </strong>
                                 {c.positionNote}
+                                {' '}
+                                <a
+                                  href={c.source}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  onClick={(e) => e.stopPropagation()}
+                                  style={{ color: '#38bdf8', textDecoration: 'underline', marginLeft: '6px', display: 'inline-flex', alignItems: 'center', gap: '3px' }}
+                                >
+                                  UN/Primary Source <ExternalLink size={9} />
+                                </a>
                               </div>
-                              <a href={c.source} target="_blank" rel="noopener noreferrer"
-                                onClick={(e) => e.stopPropagation()}
+
+                              {/* Tailored Advocacy Letter Generator */}
+                              <div
                                 style={{
-                                  fontSize: '8px', color: '#0096ff', textDecoration: 'none',
-                                  display: 'inline-flex', alignItems: 'center', gap: '4px',
-                                  transition: 'color 0.15s',
+                                  border: '1px solid rgba(0,212,126,0.35)',
+                                  borderRadius: '6px',
+                                  background: 'rgba(0,0,0,0.45)',
+                                  padding: '10px 12px',
                                 }}
-                                onMouseEnter={(e) => (e.currentTarget.style.color = '#38bdf8')}
-                                onMouseLeave={(e) => (e.currentTarget.style.color = '#0096ff')}
                               >
-                                <ExternalLink size={10} /> SOURCE REFERENCE ↗
-                              </a>
+                                <div
+                                  style={{
+                                    display: 'flex',
+                                    flexWrap: 'wrap',
+                                    alignItems: 'center',
+                                    justifyContent: 'space-between',
+                                    gap: '8px',
+                                    marginBottom: '8px',
+                                  }}
+                                >
+                                  <div style={{ fontSize: '9px', fontWeight: 900, color: '#00d47e', display: 'flex', alignItems: 'center', gap: '6px' }}>
+                                    <FileText size={12} />
+                                    PRE-DRAFTED ADVOCACY LETTER TO {c.ministryTitle.toUpperCase()}
+                                  </div>
+                                  <div style={{ display: 'flex', gap: '6px' }}>
+                                    <button
+                                      onClick={(e) => {
+                                        e.stopPropagation();
+                                        handleCopyLetter(c);
+                                      }}
+                                      style={{
+                                        display: 'inline-flex',
+                                        alignItems: 'center',
+                                        gap: '4px',
+                                        fontSize: '8.5px',
+                                        fontWeight: 800,
+                                        padding: '4px 9px',
+                                        borderRadius: '4px',
+                                        cursor: 'pointer',
+                                        background: 'rgba(0,212,126,0.16)',
+                                        border: '1px solid #00d47e',
+                                        color: '#00d47e',
+                                      }}
+                                    >
+                                      {copiedCode === c.code ? <Check size={11} /> : <Copy size={11} />}
+                                      {copiedCode === c.code ? 'LETTER COPIED' : 'COPY LETTER'}
+                                    </button>
+                                    <a
+                                      href={mailtoHref}
+                                      onClick={(e) => e.stopPropagation()}
+                                      style={{
+                                        display: 'inline-flex',
+                                        alignItems: 'center',
+                                        gap: '4px',
+                                        fontSize: '8.5px',
+                                        fontWeight: 800,
+                                        padding: '4px 9px',
+                                        borderRadius: '4px',
+                                        textDecoration: 'none',
+                                        background: 'rgba(0,150,255,0.18)',
+                                        border: '1px solid #0096ff',
+                                        color: '#38bdf8',
+                                      }}
+                                    >
+                                      <Mail size={11} />
+                                      OPEN IN EMAIL
+                                    </a>
+                                  </div>
+                                </div>
+                                <pre
+                                  style={{
+                                    margin: 0,
+                                    whiteSpace: 'pre-wrap',
+                                    fontFamily: 'monospace',
+                                    fontSize: '8.5px',
+                                    lineHeight: 1.5,
+                                    color: '#b8c7d9',
+                                    maxHeight: '155px',
+                                    overflowY: 'auto',
+                                    background: 'rgba(255,255,255,0.02)',
+                                    padding: '8px',
+                                    borderRadius: '4px',
+                                    border: '1px solid rgba(255,255,255,0.06)',
+                                  }}
+                                >
+                                  {letterText}
+                                </pre>
+                              </div>
                             </td>
                           </tr>
                         )}
-                      </>
+                      </Fragment>
                     );
                   })}
-                </>
+                </Fragment>
               ))}
             </tbody>
           </table>
         </div>
 
         {/* Footer */}
-        <div style={{
-          padding: '8px 16px', borderTop: '1px solid rgba(255,255,255,0.05)',
-          background: 'rgba(2,4,10,0.5)', display: 'flex', justifyContent: 'space-between',
-          alignItems: 'center', fontSize: '7.5px', color: '#2d3748', flexShrink: 0,
-        }}>
-          <span>DATA: ICRC · UN CCW GGE · STOP KILLER ROBOTS · UNIDIR · Jun 2025</span>
-          <span style={{ color: '#ff1a2e', fontWeight: 700 }}>NO BINDING TREATY EXISTS</span>
+        <div
+          style={{
+            padding: '8px 16px',
+            borderTop: '1px solid rgba(255,255,255,0.06)',
+            background: 'rgba(2,4,10,0.6)',
+            display: 'flex',
+            flexWrap: 'wrap',
+            justifyContent: 'space-between',
+            alignItems: 'center',
+            gap: '8px',
+            fontSize: '7.5px',
+            color: '#829ab1',
+            flexShrink: 0,
+          }}
+        >
+          <span>24 KEY STATES · UNODA / ICRC / STOP KILLER ROBOTS (UPDATED NOV 2026)</span>
+          <span style={{ color: '#ff1a2e', fontWeight: 800 }}>NO LEGALLY BINDING TREATY EXISTS YET</span>
         </div>
       </div>
-
-      <style>{`
-        .ihl-table-scroll::-webkit-scrollbar { width: 5px; }
-        .ihl-table-scroll::-webkit-scrollbar-track { background: rgba(0,0,0,0.3); }
-        .ihl-table-scroll::-webkit-scrollbar-thumb { background: rgba(0,150,255,0.25); border-radius: 3px; }
-        .ihl-table-scroll::-webkit-scrollbar-thumb:hover { background: rgba(0,150,255,0.45); }
-      `}</style>
     </div>
   );
 }

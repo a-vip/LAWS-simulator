@@ -1,131 +1,261 @@
 'use client';
 import { useEffect, useState } from 'react';
-import { useSimulationStore, PHASE_LABELS } from '@/store/simulation';
-import { AlertTriangle, Radio, Lock, MessageSquare } from 'lucide-react';
+import { useSimulationStore } from '@/store/simulation';
+import { SIM_VERSION } from '@/lib/constants';
+import { audio } from '@/lib/audio';
+import {
+  AlertTriangle,
+  MessageSquare,
+  Volume2,
+  VolumeX,
+  Menu,
+  X,
+  ShieldAlert,
+  Timer,
+  MapPin,
+  Globe,
+  FileText,
+} from 'lucide-react';
 import clsx from 'clsx';
 import { ModuleNav } from './modules/ModuleNav';
 import { SupportButton } from './SupportButton';
 import { SimulatorChangelog } from './SimulatorChangelog';
 import { FeedbackModal } from './FeedbackModal';
+import { IHLPolicyModal } from './IHLPolicyModal';
+
+const MOBILE_NAV_ITEMS = [
+  { id: 'hub',        label: 'Mission Hub (17 Scenarios)', accent: '#00d47e' },
+  { id: 'gauntlet',   label: 'Play: The 20-Second Chair',  accent: '#ff1a2e' },
+  { id: 'local',      label: 'Deploy in Your City (Map)',  accent: '#ffaa00' },
+  { id: 'pipeline',   label: 'M1 · Target Pipeline',       accent: '#38bdf8' },
+  { id: 'lavender',   label: 'M2 · Lavender AI Profiling', accent: '#ffaa00' },
+  { id: 'habsora',    label: 'M3 · Habsora ("The Gospel")',accent: '#ff6600' },
+  { id: 'daddy',      label: 'M4 · "Where\u2019s Daddy?"', accent: '#ff1a2e' },
+  { id: 'human',      label: 'M5 · Human Control Deficit', accent: '#ffaa00' },
+  { id: 'compliance', label: 'M6 · International Law',     accent: '#00d47e' },
+];
 
 export function SystemHeader() {
-  const { phase, systemTime, resetSimulation } = useSimulationStore();
-  const [tick, setTick]             = useState(false);
+  const phase = useSimulationStore((s) => s.phase);
+  const viewMode = useSimulationStore((s) => s.viewMode);
+  const activeModule = useSimulationStore((s) => s.activeModule);
+  const setActiveModule = useSimulationStore((s) => s.setActiveModule);
+  const setViewMode = useSimulationStore((s) => s.setViewMode);
+
+  const [now, setNow] = useState<Date | null>(null);
+  const [muted, setMuted] = useState(true);
   const [showChangelog, setShowChangelog] = useState(false);
-  const [showFeedback, setShowFeedback]   = useState(false);
+  const [showFeedback, setShowFeedback] = useState(false);
+  const [showTreaty, setShowTreaty] = useState(false);
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   useEffect(() => {
-    const id = setInterval(() => setTick((t) => !t), 1000);
+    setNow(new Date());
+    const id = setInterval(() => setNow(new Date()), 1000);
     return () => clearInterval(id);
   }, []);
 
-  const isAlert  = phase === 'alert_threshold' || phase === 'engagement' || phase === 'impact';
-  const isActive = phase !== 'idle';
+  const handleToggleAudio = () => {
+    const nextMuted = audio.toggleMute();
+    setMuted(nextMuted);
+    if (!nextMuted && activeModule === 'hub' && viewMode !== 'dashboard' && phase !== 'idle' && phase !== 'assessment') {
+      audio.startDroneHum();
+    } else if (nextMuted) {
+      audio.stopDroneHum();
+    }
+  };
 
-  const timeStr = systemTime.toISOString().split('T')[1].split('.')[0] + ' UTC';
-  const dateStr = systemTime.toISOString().split('T')[0];
+  const inLiveSim = activeModule === 'hub' && viewMode !== 'dashboard';
+  const isAlert = inLiveSim && (phase === 'alert_threshold' || phase === 'engagement' || phase === 'impact');
+  const isActive = inLiveSim && phase !== 'idle';
+  const timeStr = now ? now.toISOString().split('T')[1].split('.')[0] + ' UTC' : '--:--:-- UTC';
+
+  const handleBrandClick = () => {
+    setActiveModule('hub');
+    setViewMode('dashboard');
+    setMobileMenuOpen(false);
+  };
 
   return (
     <>
       <header
         className={clsx(
-          'flex items-center justify-between px-3 h-11 border-b font-mono text-xs select-none shrink-0 z-50 gap-2',
+          'flex items-center justify-between px-3 h-12 border-b font-mono text-xs select-none shrink-0 z-50 gap-2',
           isAlert
             ? 'bg-terminal-red-dim border-terminal-red'
-            : 'bg-terminal-panel border-terminal-border text-terminal-text-dim'
+            : 'bg-[#060b14] border-white/10 text-slate-300'
         )}
       >
-        {/* ── LEFT — system identity ─────────────────────────────────── */}
-        <div className="flex items-center gap-2 shrink-0 min-w-0">
-          {/* Status dot */}
-          <div className={clsx(
-            'w-1.5 h-1.5 rounded-full shrink-0',
-            isAlert  ? 'bg-terminal-red animate-ping-red'
-            : isActive ? 'bg-terminal-green animate-pulse'
-            : 'bg-terminal-text-faint'
-          )} />
-
-          {/* Name + version */}
-          <span className={clsx(
-            'font-bold tracking-widest text-[10px] whitespace-nowrap',
-            isAlert ? 'text-terminal-red' : isActive ? 'text-terminal-green' : 'text-terminal-text-dim'
-          )}>
+        {/* LEFT — Brand */}
+        <button
+          onClick={handleBrandClick}
+          className="flex items-center gap-2 shrink-0 min-w-0 cursor-pointer group"
+          title="Return to LAWS-SIM Mission Hub"
+        >
+          <span
+            className={clsx(
+              'w-2 h-2 rounded-full shrink-0',
+              isAlert
+                ? 'bg-terminal-red animate-ping-red'
+                : isActive
+                ? 'bg-terminal-green animate-pulse'
+                : 'bg-sky-400'
+            )}
+          />
+          <span className="font-black tracking-[0.14em] text-xs text-white group-hover:text-sky-300 transition-colors whitespace-nowrap">
             LAWS-SIM
           </span>
-          <span className="text-terminal-text-faint text-[9px] hidden sm:inline">v2.5.0</span>
+          <span className="text-slate-400 text-[9.5px] hidden sm:inline">{SIM_VERSION}</span>
+        </button>
 
-          {/* TS//SCI */}
-          <div className="hidden xl:flex items-center gap-1 text-terminal-text-faint text-[8px]">
-            <Lock className="w-2 h-2" />
-            <span>TS//SCI</span>
-          </div>
-
-          {/* Link status — no SIGINT */}
-          <span className="hidden xl:flex items-center gap-1 text-terminal-green text-[8px]">
-            <Radio className="w-2 h-2" />LINK ACTIVE
-          </span>
-
-          {/* Alert phase label */}
-          {isAlert && (
-            <span className="text-terminal-red text-[8px] font-bold tracking-widest animate-pulse whitespace-nowrap hidden lg:inline">
-              ▲ {PHASE_LABELS[phase]}
-            </span>
-          )}
-        </div>
-
-        {/* ── CENTER — Module Navigation (flex-1, no absolute) ─────── */}
-        <div className="flex-1 flex items-center justify-center min-w-0 overflow-hidden">
+        {/* CENTER — Desktop Module Navigation */}
+        <div className="hidden lg:flex flex-1 items-center justify-center min-w-0 overflow-hidden px-2">
           <ModuleNav />
         </div>
 
-        {/* ── RIGHT — clock + alert icon + support ─────────────────── */}
-        <div className="flex items-center gap-2 shrink-0">
-          {isAlert && (
-            <AlertTriangle className="w-3.5 h-3.5 text-terminal-red animate-pulse shrink-0" />
-          )}
+        {/* RIGHT — Controls */}
+        <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+          {isAlert && <AlertTriangle className="w-4 h-4 text-terminal-red animate-pulse shrink-0" />}
 
-          {/* Clock */}
-          <div className="hidden md:flex flex-col items-end leading-tight">
-            <span className="text-terminal-text-faint text-[8px]" suppressHydrationWarning>
-              {dateStr}
-            </span>
-            <span
-              className={clsx('font-bold text-[9px]', tick ? 'text-terminal-green' : 'text-terminal-green/70')}
-              suppressHydrationWarning
-            >
-              {timeStr}
-            </span>
-          </div>
+          {/* Audio Toggle */}
+          <button
+            onClick={handleToggleAudio}
+            className={clsx(
+              'flex items-center gap-1 px-2 py-1.5 rounded-lg border text-[10px] font-bold transition-all cursor-pointer',
+              muted
+                ? 'bg-white/5 border-white/15 text-slate-300 hover:text-white'
+                : 'bg-emerald-950/70 border-terminal-green text-emerald-300'
+            )}
+            title={muted ? 'Enable tactical soundscape' : 'Mute audio'}
+            aria-label={muted ? 'Enable audio' : 'Mute audio'}
+          >
+            {muted ? <VolumeX className="w-3.5 h-3.5" /> : <Volume2 className="w-3.5 h-3.5" />}
+            <span className="hidden xl:inline">{muted ? 'MUTED' : 'SOUND'}</span>
+          </button>
 
-          {/* Feedback + Support + changelog */}
+          {/* Clock (Desktop) */}
+          <span
+            className="hidden xl:inline text-[10px] font-bold text-emerald-400/90 tabular-nums px-1"
+            suppressHydrationWarning
+          >
+            {timeStr}
+          </span>
+
+          {/* Desktop Feedback & Support */}
           <button
             onClick={() => setShowFeedback(true)}
-            style={{
-              display: 'flex', alignItems: 'center', gap: 5,
-              padding: '4px 10px', borderRadius: 20,
-              background: 'rgba(5,8,14,0.88)',
-              border: '1px solid rgba(0,150,255,0.22)',
-              color: '#8892a4', fontSize: '9.5px', fontWeight: 700,
-              cursor: 'pointer', transition: 'all 0.2s', outline: 'none',
-              fontFamily: 'monospace', whiteSpace: 'nowrap',
-            }}
-            onMouseEnter={e => { e.currentTarget.style.borderColor = 'rgba(0,150,255,0.55)'; e.currentTarget.style.color = '#0096ff'; }}
-            onMouseLeave={e => { e.currentTarget.style.borderColor = 'rgba(0,150,255,0.22)'; e.currentTarget.style.color = '#8892a4'; }}
-            title="Submit feedback, bugs, or feature requests"
+            className="hidden md:flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-sky-400/30 bg-white/5 text-slate-200 hover:border-sky-400 hover:text-sky-300 text-[10px] font-bold cursor-pointer transition-colors"
+            title="Submit feedback or scenario data"
           >
-            <MessageSquare style={{ width: 11, height: 11 }} />
-            FEEDBACK
+            <MessageSquare className="w-3 h-3" />
+            <span>FEEDBACK</span>
           </button>
-          <SupportButton onChangelogOpen={() => setShowChangelog(true)} />
+
+          <div className="hidden md:block">
+            <SupportButton onChangelogOpen={() => setShowChangelog(true)} />
+          </div>
+
+          {/* Mobile / Tablet Hamburger Menu */}
+          <button
+            onClick={() => setMobileMenuOpen((o) => !o)}
+            className="lg:hidden flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-white/20 bg-white/5 text-white hover:bg-white/10 text-[10px] font-bold cursor-pointer"
+            aria-label="Open navigation menu"
+          >
+            {mobileMenuOpen ? <X className="w-4 h-4" /> : <Menu className="w-4 h-4" />}
+            <span>MENU</span>
+          </button>
         </div>
       </header>
 
-      {showChangelog && (
-        <SimulatorChangelog onClose={() => setShowChangelog(false)} />
+      {/* Mobile & Tablet Slide-Down Touch Drawer */}
+      {mobileMenuOpen && (
+        <div
+          className="lg:hidden fixed inset-x-0 top-12 bottom-0 z-[100000] bg-[#040810]/97 backdrop-blur-xl overflow-y-auto p-4 font-mono animate-fade-in"
+          onClick={() => setMobileMenuOpen(false)}
+        >
+          <div className="max-w-md mx-auto space-y-4" onClick={(e) => e.stopPropagation()}>
+            <div className="text-[10px] font-black tracking-widest text-slate-400 uppercase">
+              NAVIGATE SIMULATOR &amp; MODULES
+            </div>
+
+            <div className="space-y-1.5">
+              {MOBILE_NAV_ITEMS.map((item) => {
+                const active = activeModule === item.id;
+                return (
+                  <button
+                    key={item.id}
+                    onClick={() => {
+                      setActiveModule(item.id);
+                      if (item.id === 'hub') setViewMode('dashboard');
+                      setMobileMenuOpen(false);
+                    }}
+                    className={clsx(
+                      'w-full text-left px-3.5 py-3 rounded-lg border text-xs font-bold flex items-center justify-between transition-colors cursor-pointer',
+                      active
+                        ? 'bg-white/10 text-white'
+                        : 'bg-white/[0.03] border-white/10 text-slate-200 hover:bg-white/10'
+                    )}
+                    style={{ borderColor: active ? item.accent : undefined }}
+                  >
+                    <span className="flex items-center gap-2">
+                      {item.id === 'gauntlet' ? (
+                        <Timer className="w-4 h-4 text-terminal-red" />
+                      ) : item.id === 'local' ? (
+                        <MapPin className="w-4 h-4 text-terminal-amber" />
+                      ) : (
+                        <Globe className="w-4 h-4" style={{ color: item.accent }} />
+                      )}
+                      {item.label}
+                    </span>
+                    {active && (
+                      <span className="text-[9px] uppercase font-black" style={{ color: item.accent }}>
+                        ACTIVE
+                      </span>
+                    )}
+                  </button>
+                );
+              })}
+            </div>
+
+            <div className="border-t border-white/10 pt-3 grid grid-cols-2 gap-2">
+              <button
+                onClick={() => {
+                  setMobileMenuOpen(false);
+                  setShowTreaty(true);
+                }}
+                className="col-span-2 py-2.5 px-3 rounded-lg bg-terminal-red text-white text-xs font-black flex items-center justify-center gap-2 cursor-pointer"
+              >
+                <ShieldAlert className="w-4 h-4" />
+                2028 UN TREATY TRACKER &amp; LETTER
+              </button>
+              <button
+                onClick={() => {
+                  setMobileMenuOpen(false);
+                  setShowFeedback(true);
+                }}
+                className="py-2.5 px-3 rounded-lg border border-white/15 bg-white/5 text-slate-200 text-[11px] font-bold flex items-center justify-center gap-1.5 cursor-pointer"
+              >
+                <MessageSquare className="w-3.5 h-3.5" />
+                FEEDBACK
+              </button>
+              <button
+                onClick={() => {
+                  setMobileMenuOpen(false);
+                  setShowChangelog(true);
+                }}
+                className="py-2.5 px-3 rounded-lg border border-white/15 bg-white/5 text-slate-200 text-[11px] font-bold flex items-center justify-center gap-1.5 cursor-pointer"
+              >
+                <FileText className="w-3.5 h-3.5" />
+                CHANGELOG
+              </button>
+            </div>
+          </div>
+        </div>
       )}
-      {showFeedback && (
-        <FeedbackModal onClose={() => setShowFeedback(false)} />
-      )}
+
+      {showChangelog && <SimulatorChangelog onClose={() => setShowChangelog(false)} />}
+      {showFeedback && <FeedbackModal onClose={() => setShowFeedback(false)} />}
+      {showTreaty && <IHLPolicyModal onClose={() => setShowTreaty(false)} />}
     </>
   );
 }

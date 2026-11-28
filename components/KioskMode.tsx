@@ -13,13 +13,24 @@ const PHASE_DELAYS: Record<string, number> = {
   alert_threshold: 5000,
   authorization_pending: 6000,
   authorized: 4000,
-  // drone_dispatched and engagement advance automatically based on drone ticker progress,
+  // drone_dispatched auto-advances via SimulationTicker droneProgress
+  engagement: 6000,
   impact: 5000,
   assessment: 12000,
 };
 
+function isEditableElement(target: EventTarget | null): boolean {
+  if (!(target instanceof HTMLElement)) return false;
+  const tag = target.tagName;
+  return tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || target.isContentEditable;
+}
+
 export function KioskMode() {
-  const { phase, activeScenario, loadScenario, advancePhase, resetSimulation } = useSimulationStore();
+  const phase = useSimulationStore((s) => s.phase);
+  const activeScenario = useSimulationStore((s) => s.activeScenario);
+  const loadScenario = useSimulationStore((s) => s.loadScenario);
+  const advancePhase = useSimulationStore((s) => s.advancePhase);
+  const resetSimulation = useSimulationStore((s) => s.resetSimulation);
   const [isKiosk, setIsKiosk] = useState(false);
   const [isPaused, setIsPaused] = useState(false);
   const [secondsRemaining, setSecondsRemaining] = useState(90);
@@ -38,6 +49,7 @@ export function KioskMode() {
   // Listen to keyboard shortcuts: 'k' or 'K' toggles kiosk mode, 'Escape' exits
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
+      if (isEditableElement(e.target) || e.metaKey || e.ctrlKey || e.altKey) return;
       if (e.key.toLowerCase() === 'k') {
         setIsKiosk((prev) => !prev);
       } else if (e.key === 'Escape') {
@@ -55,7 +67,10 @@ export function KioskMode() {
     };
 
     window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
+    return () => {
+      window.removeEventListener('keydown', handleKeyDown);
+      if (pauseTimerRef.current) clearTimeout(pauseTimerRef.current);
+    };
   }, [isKiosk, isPaused]);
 
   // Main Kiosk logic loop
@@ -82,8 +97,8 @@ export function KioskMode() {
       return;
     }
 
-    // 3. Drone dispatched and terminal engagement handle themselves (tick finishes them)
-    if (phase === 'drone_dispatched' || phase === 'engagement') {
+    // 3. Drone dispatched auto-advances via SimulationTicker when droneProgress reaches 1
+    if (phase === 'drone_dispatched') {
       return;
     }
 
