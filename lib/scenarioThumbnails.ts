@@ -8,7 +8,7 @@ export const SCENARIO_THUMBNAILS: Record<string, string> = {
   'wedding-strike': '/images/scenarios/wedding-strike.jpg',
   'lebanon-pager-attack': '/images/scenarios/lebanon-pager-attack.jpg',
   'ukraine-ew-terminal-lock': '/images/scenarios/ukraine-ew-terminal-lock.jpg',
-  'wheres-daddy-gaza': '/images/scenarios/wheres-daddy-gaza.svg',
+  'wheres-daddy-gaza': '/images/scenarios/wheres-daddy-gaza.jpg',
   'libya-kargu2-autonomous': '/images/scenarios/libya-kargu2-autonomous.jpg',
   'drone-swarm': '/images/scenarios/drone-swarm.jpg',
   'building-strike': '/images/scenarios/building-strike.jpg',
@@ -17,7 +17,7 @@ export const SCENARIO_THUMBNAILS: Record<string, string> = {
   'signature-strike': '/images/scenarios/signature-strike.jpg',
   'autonomous-engagement': '/images/scenarios/autonomous-engagement.jpg',
   'ice-ai-surveillance': '/images/scenarios/ice-ai-surveillance.jpg',
-  'horizon-biometric-swarm': '/images/scenarios/horizon-biometric-swarm.svg',
+  'horizon-biometric-swarm': '/images/scenarios/horizon-biometric-swarm.jpg',
   'horizon-flash-war-nc3': '/images/scenarios/horizon-flash-war-nc3.jpg',
-  'horizon-autonomous-policing': '/images/scenarios/horizon-autonomous-policing.svg',
+  'horizon-autonomous-policing': '/images/scenarios/horizon-autonomous-policing.jpg',
 };

@@ -5,6 +5,18 @@ import { X, ChevronDown, ChevronRight, Terminal } from 'lucide-react';
 // Kept in-code — update this array with each git push to keep the changelog current
 export const LAWS_CHANGELOG = [
   {
+    version: 'v7.0.0',
+    date: '2026-12-04',
+    title: 'All 193 UN Member States Treaty Tracker · Image-Backed FLIR Chair · Real-Physics City Blast Simulator · Compact Mobile Story Dock',
+    isMajor: true,
+    bullets: [
+      '20-Second Chair Photorealistic FLIR & Rupture Debrief: generated 8 dedicated high-altitude aerial/documentary photographs rendered live through authentic WHOT/BHOT FLIR optical degradation, EW analog tearing, and blind-RF spectrograms during your shift — snapping into full color across all 8/8 cards on the mobile-optimized Shift Complete debrief with interactive FLIR-vs-Reality toggles.',
+      'All 193 UN Member States Treaty Tracker & Advocacy Engine: expanded from 24 states to all 193 UN Member States verified against UNODA (128 CCW High Contracting Parties), ICRC (193/193 Geneva Conventions), ICC (125 Rome Statute States Parties), UN Digital Library (UNGA Res. 79/62 & Oct 2026 A/C.1/81/L.37), U.S. Political Declaration, and Belén/Freetown/CARICOM communiqués — featuring a clickable 193-state voting matrix, regional/stance filters, mobile card layout, and tailored diplomatic letter generator.',
+      'Real-Physics Deploy in Your Own City: replaced arbitrary circle scatter with land-anchored multi-zone weapon physics (structural collapse core, lethal fragmentation, severe blast shatter), interactive street-click blast testing, Lavender 10% false-positive flags, and exact meter-by-meter proximity lines to real named local schools and hospitals.',
+      'Compact Mobile-First Story Dock & 17/17 Documentary Thumbnails: replaced all 3 remaining vector SVGs (including Gaza "Where\u2019s Daddy?", Biometric Swarm, and Autonomous Policing) with museum-grade documentary photography, tucked Guided/Auto/Pause/Speed/EO-IR/Evidence cleanly into an Options popover, added a 1-tap Map-Peek minimize toggle, and polished RTL mixed-script cards.',
+    ],
+  },
+  {
     version: 'v6.0.0',
     date: '2026-11-29',
     title: 'UN General Assembly & Forensic Edition · Exact OSINT Building Alignment · EO/IR Split Pod · 163-vs-5 Treaty Simulator',

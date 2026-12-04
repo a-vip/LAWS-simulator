@@ -54,6 +54,7 @@ function ScenarioCard({ sc, accent }: { sc: MissionScenario; accent: string }) {
 
   return (
     <div
+      dir="ltr"
       onClick={() => loadScenario(sc)}
       onMouseEnter={() => setHovered(true)}
       onMouseLeave={() => setHovered(false)}
@@ -263,7 +264,7 @@ export function CommandDashboard() {
                   Deploy in Your Own City
                 </div>
                 <div className="text-xs text-slate-300 leading-relaxed">
-                  Project documented AI bombing density onto Geneva, New York, London, Tokyo, or your own postcode with real schools and hospitals.
+                  Test real Mk-84 &amp; Mk-82 weapon blast physics and 10% AI false-positive errors on any street in Geneva, London, New York, or your own city — measuring exact meters to real schools and hospitals.
                 </div>
               </div>
               <span className="inline-flex items-center justify-between text-terminal-amber font-mono text-[10.5px] font-black pt-2 border-t border-white/10">
