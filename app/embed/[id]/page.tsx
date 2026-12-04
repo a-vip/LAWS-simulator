@@ -2,6 +2,8 @@
 import { useEffect } from 'react';
 import { useParams } from 'next/navigation';
 import { getScenarioById, SCENARIOS } from '@/lib/scenarios';
+import { getLocalizedScenarioBrief } from '@/lib/engine/plainBriefs';
+import { useI18nStore, useLocale } from '@/lib/i18n';
 import { useSimulationStore } from '@/store/simulation';
 import { Map3DView } from '@/components/Map3DView';
 import { FloatingStoryDock } from '@/components/FloatingStoryDock';
@@ -15,6 +17,12 @@ export default function EmbedScenarioPage() {
   const rawId = typeof params?.id === 'string' ? params.id : '';
   const loadScenario = useSimulationStore((s) => s.loadScenario);
   const activeScenario = useSimulationStore((s) => s.activeScenario);
+  const initFromClient = useI18nStore((s) => s.initFromClient);
+  const locale = useLocale();
+
+  useEffect(() => {
+    initFromClient();
+  }, [initFromClient]);
 
   useEffect(() => {
     const sc = getScenarioById(rawId) ?? SCENARIOS[0];
@@ -38,7 +46,7 @@ export default function EmbedScenarioPage() {
 
       <div className="shrink-0 px-3 py-1.5 bg-black border-t border-white/10 flex items-center justify-between text-[9px] text-slate-400">
         <span className="truncate">
-          EMBEDDED SIMULATION: <strong className="text-white">{activeScenario?.title ?? 'LAWS-SIM'}</strong>
+          LAWS-SIM: <strong className="text-white">{(activeScenario ? getLocalizedScenarioBrief(activeScenario.id, locale)?.plainTitle : null) ?? activeScenario?.title ?? 'LAWS-SIM'}</strong>
         </span>
         <a
           href="https://sim.sovdash.com"

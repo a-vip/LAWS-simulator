@@ -2,6 +2,7 @@
 import { useState, useEffect, useRef, useCallback } from 'react';
 import { Scale, Zap, AlertTriangle, ExternalLink, Play, Pause, RotateCcw, Timer } from 'lucide-react';
 import { useSimulationStore } from '@/store/simulation';
+import { useT } from '@/lib/i18n';
 
 // ─────────────────────────────────────────────────────────────────────────────
 // VERIFIED DATA — +972 Magazine (Apr 2024), ICRC (2021)
@@ -48,6 +49,7 @@ interface Stamp { id: number; label: string; progress: number; col: 0 | 1 | 2; }
 // ─────────────────────────────────────────────────────────────────────────────
 
 export function HumanLoopModule() {
+  const t = useT();
   const setActiveModule = useSimulationStore((s) => s.setActiveModule);
   const [speed,      setSpeed]      = useState<SpeedOpt>(1);
   const [paused,     setPaused]     = useState(false);
@@ -155,13 +157,13 @@ export function HumanLoopModule() {
       >
         <div>
           <div className="text-[8px] tracking-widest mb-0.5" style={{ color: '#536878' }}>
-            MODULE 5 // HUMAN LOOP
+            {t('m5Tag')}
           </div>
           <div className="font-bold" style={{ fontSize: 13 }}>
-            HUMAN INTERFACE COMMAND LAYER — THE BOTTLENECK OVERRIDE
+            {t('m5Title')}
           </div>
           <div className="text-[7.5px]" style={{ color: '#536878' }}>
-            Meaningful Human Control vs. rubber-stamp approval  ·  +972 Magazine / ICRC (2024)
+            {t('m5Sub')}
           </div>
         </div>
 
@@ -175,17 +177,17 @@ export function HumanLoopModule() {
               borderColor: '#ff1a2e',
               color: '#ff5263',
             }}
-            title="Play the interactive 20-Second Chair targeting gauntlet"
+            title={t('m5PlayChair')}
           >
-            <Timer className="w-3 h-3" /> PLAY: 20-SECOND CHAIR →
+            <Timer className="w-3 h-3" /> {t('m5PlayChair')}
           </button>
           <button
             onClick={doReset}
             className="flex items-center gap-1 px-2 py-1 rounded border text-[7px] transition-all"
             style={{ borderColor: 'rgba(26,37,53,0.6)', color: '#536878' }}
-            title="Reset simulation"
+            title={t('resetBtn')}
           >
-            <RotateCcw className="w-2.5 h-2.5" /> RESET
+            <RotateCcw className="w-2.5 h-2.5" /> {t('resetBtn')}
           </button>
           <button
             onClick={() => setPaused(p => !p)}
@@ -197,8 +199,8 @@ export function HumanLoopModule() {
             }}
           >
             {paused
-              ? <><Play  className="w-2.5 h-2.5" /> RESUME</>
-              : <><Pause className="w-2.5 h-2.5" /> PAUSE</>}
+              ? <><Play  className="w-2.5 h-2.5" /> {t('resumeBtn')}</>
+              : <><Pause className="w-2.5 h-2.5" /> {t('pauseBtn')}</>}
           </button>
           {/* Speed selector */}
           <div className="flex rounded overflow-hidden border text-[7px] font-bold" style={{ borderColor: 'rgba(26,37,53,0.55)' }}>
@@ -231,11 +233,11 @@ export function HumanLoopModule() {
           <div className="flex items-center gap-1.5 mb-1">
             <Scale className="w-3.5 h-3.5 shrink-0" style={{ color: '#0096ff' }} />
             <span className="font-bold text-[10px] tracking-wider" style={{ color: '#0096ff' }}>
-              MEANINGFUL HUMAN CONTROL
+              {t('m5MhcTitle')}
             </span>
           </div>
           <div className="text-[7px] mb-2" style={{ color: '#536878' }}>
-            What international law requires — ICRC standard
+            {t('m5MhcSub')}
           </div>
           <div className="flex gap-2 mb-3 flex-wrap">
             <span className="px-1.5 py-0.5 rounded text-[7px]"

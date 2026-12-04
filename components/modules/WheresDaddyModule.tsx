@@ -2,6 +2,7 @@
 import { useCallback, useRef, useState } from 'react';
 import { ModuleCanvas, drawHUDText, drawPersonIcon } from './ModuleCanvas';
 import { Users, AlertTriangle, ExternalLink, Moon } from 'lucide-react';
+import { useT } from '@/lib/i18n';
 
 // ─────────────────────────────────────────────────────────────────────────────
 // "WHERE'S DADDY?" — PROXIMITY-BASED STRIKE TARGETING
@@ -77,6 +78,7 @@ interface Pedestrian {
 interface HitZone { x:number; y:number; r:number; label:string; lines:string[]; col:string; }
 
 export function WheresDaddyModule() {
+  const t = useT();
   const containerRef = useRef<HTMLDivElement>(null);
   const [activeScen,  setActiveScen]  = useState(1);
   const [tooltip, setTooltip] = useState<{x:number;y:number;label:string;lines:string[];col:string}|null>(null);
@@ -780,10 +782,10 @@ export function WheresDaddyModule() {
       {/* ── MOBILE & TABLET RESPONSIVE VIEW (< lg) — fixes negative-width canvas! ── */}
       <div className="lg:hidden p-4 font-mono space-y-4 text-slate-200">
         <div className="border-b border-white/10 pb-3">
-          <div className="text-[10px] font-black tracking-widest text-terminal-red">MODULE 4 // &ldquo;WHERE&apos;S DADDY?&rdquo;</div>
-          <h2 className="text-sm font-black text-white mt-0.5">HOME GEOFENCE STRIKE TRIGGER</h2>
+          <div className="text-[10px] font-black tracking-widest text-terminal-red">{t('m4Tag')}</div>
+          <h2 className="text-sm font-black text-white mt-0.5">{t('m4Title')}</h2>
           <p className="text-[11px] text-slate-400 mt-0.5">
-            Software tracks flagged phones until the person enters their family residence, then triggers an airstrike on the home.
+            {t('m4Sub')}
           </p>
         </div>
 
@@ -867,9 +869,9 @@ export function WheresDaddyModule() {
         onMouseLeave={() => setTooltip(null)}
       >
         <ModuleCanvas
-          title="WHERE'S DADDY — REAL-TIME PROXIMITY ALERT SYSTEM"
-          subtitle="Geofence tracking → residence threshold crossing → strike trigger  ·  IDF algorithm, Gaza 2023–24"
-          moduleId="MODULE 4 // PROXIMITY ALERT"
+          title={t('m4Title')}
+          subtitle={t('m4Sub')}
+          moduleId={t('m4Tag')}
           draw={draw}
         />
       </div>

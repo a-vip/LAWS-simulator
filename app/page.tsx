@@ -27,11 +27,13 @@ import { OperatorGauntlet } from '@/components/modules/OperatorGauntlet';
 import { LocalDeployModule } from '@/components/modules/LocalDeployModule';
 import { AutonomyRatchetModule } from '@/components/modules/AutonomyRatchetModule';
 import { useSimulationStore, PHASE_ORDER, type LensMode } from '@/store/simulation';
+import { useT } from '@/lib/i18n';
 import { getScenarioById } from '@/lib/scenarios';
 import type { SimPhase } from '@/lib/types';
 import { X } from 'lucide-react';
 
 export default function Home() {
+  const t = useT();
   const viewMode = useSimulationStore((s) => s.viewMode);
   const activeModule = useSimulationStore((s) => s.activeModule);
   const loadScenario = useSimulationStore((s) => s.loadScenario);
@@ -133,7 +135,7 @@ export default function Home() {
                 >
                   <div className="px-4 py-3 border-b border-white/10 flex items-center justify-between font-mono shrink-0">
                     <span className="text-xs font-black tracking-widest text-sky-300 uppercase">
-                      {openDrawer === 'missions' ? 'MISSIONS & TARGET INTEL' : 'LIVE EVIDENCE & TELEMETRY'}
+                      {openDrawer === 'missions' ? t('drawerMissionsTitle') : t('drawerEvidenceTitle')}
                     </span>
                     <button
                       onClick={() => setOpenDrawer(null)}

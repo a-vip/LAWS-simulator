@@ -1,6 +1,7 @@
 'use client';
 import { useCallback, useRef, useState } from 'react';
 import { ModuleCanvas, drawHUDText, drawPersonIcon, drawProgressBar } from './ModuleCanvas';
+import { useT } from '@/lib/i18n';
 
 interface ProfileNode { x: number; y: number; score: number; targetScore: number; classified: boolean; flashT: number; }
 interface HitZone { x: number; y: number; r: number; label: string; lines: string[]; col: string; }
@@ -17,6 +18,7 @@ const SOURCE_DESCS: Record<string, string[]> = {
 };
 
 export function LavenderModule() {
+  const t = useT();
   const containerRef = useRef<HTMLDivElement>(null);
   const profiles    = useRef<ProfileNode[]>([]);
   const initialized = useRef(false);
@@ -301,9 +303,9 @@ export function LavenderModule() {
         onMouseLeave={() => setTooltip(null)}
       >
         <ModuleCanvas
-          title="LAVENDER — OPERATIVE CLASSIFICATION NODE"
-          subtitle="Mass surveillance profiling → probabilistic threat scoring → automated target designation"
-          moduleId="MODULE 2 // LAVENDER"
+          title={t('m2Title')}
+          subtitle={t('m2Sub')}
+          moduleId={t('m2Tag')}
           draw={draw}
         />
       </div>

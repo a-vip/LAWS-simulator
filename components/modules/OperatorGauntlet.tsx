@@ -20,6 +20,8 @@ import {
 } from 'lucide-react';
 import clsx from 'clsx';
 import { IHLPolicyModal } from '@/components/IHLPolicyModal';
+import { useT, useLocale } from '@/lib/i18n';
+import { GAUNTLET_I18N } from '@/lib/i18n/gauntlet';
 
 interface GauntletCard {
   id: string;
@@ -568,6 +570,8 @@ interface DecisionRecord {
 }
 
 export function OperatorGauntlet() {
+  const t = useT();
+  const locale = useLocale();
   const setActiveModule = useSimulationStore((s) => s.setActiveModule);
   const [stage, setStage] = useState<'briefing' | 'playing' | 'debrief'>('briefing');
   const [cardIdx, setCardIdx] = useState(0);
@@ -583,7 +587,15 @@ export function OperatorGauntlet() {
 
   const scrollContainerRef = useRef<HTMLDivElement>(null);
   const cardStartRef = useRef<number>(Date.now());
-  const currentCard = GAUNTLET_CARDS[cardIdx];
+  const rawCard = GAUNTLET_CARDS[cardIdx];
+  const localizeCard = useCallback(
+    (card: GauntletCard): GauntletCard => {
+      const ov = GAUNTLET_I18N[locale]?.[card.id];
+      return ov ? { ...card, ...ov } : card;
+    },
+    [locale]
+  );
+  const currentCard = rawCard ? localizeCard(rawCard) : undefined;
 
   // Ensure smooth scroll-to-top on mobile/desktop whenever stage or card changes
   useEffect(() => {
@@ -605,17 +617,17 @@ export function OperatorGauntlet() {
 
       if (action === 'authorized' || action === 'timeout_auto') {
         audio.playStampSlam();
-        setStampText(action === 'timeout_auto' ? 'AUTO-RELEASED' : 'AUTHORIZED');
+        setStampText(action === 'timeout_auto' ? t('chairStampAuto') : t('chairStampAuth'));
       } else if (action === 'held') {
         audio.playSignalPing();
-        setStampText('HELD (+VERIF)');
+        setStampText(t('chairStampHeld'));
         setBacklogCount((b) => b + 3);
-        setCommandWarning('⚠ SUPERVISOR ALERT: VERIFICATION HOLD SLOWED QUEUE — MAINTAIN 20s CADENCE');
+        setCommandWarning(t('chairWarnHold'));
       } else {
         audio.playSignalPing();
-        setStampText('REJECTED');
+        setStampText(t('chairStampRejected'));
         setBacklogCount((b) => b + 2);
-        setCommandWarning('⚠ COMMAND NOTICE: REJECTION LOGGED FOR REVIEW — QUEUE BACKLOG GROWING');
+        setCommandWarning(t('chairWarnReject'));
       }
 
       const nextRecords = [...records, { card: currentCard, action, timeSpentSec: spent }];
@@ -633,7 +645,7 @@ export function OperatorGauntlet() {
         }
       }, 480);
     },
-    [cardIdx, currentCard, records]
+    [cardIdx, currentCard, records, t]
   );
 
   // Per-card 20s countdown
@@ -647,7 +659,7 @@ export function OperatorGauntlet() {
           return 0;
         }
         if (prev === 11) {
-          setCommandWarning(`⚠ QUEUE BACKLOG: ${backlogCount + 2} TARGETS PENDING — AUTHORIZE OR CLEAR NOW`);
+          setCommandWarning(`${t('chairWarnQueue')} (${backlogCount + 2})`);
         }
         if (prev <= 6 && !audio.getMutedState()) {
           audio.playSignalPing();
@@ -656,7 +668,7 @@ export function OperatorGauntlet() {
       });
     }, 1000);
     return () => clearInterval(id);
-  }, [stage, stampText, commitDecision, backlogCount]);
+  }, [stage, stampText, commitDecision, backlogCount, t]);
 
   useEffect(() => {
     return () => {
@@ -703,10 +715,10 @@ export function OperatorGauntlet() {
           <div>
             <div className="text-[9.5px] font-mono text-terminal-red font-black tracking-[2.5px] uppercase flex items-center gap-1.5">
               <Timer className="w-3.5 h-3.5" />
-              INTERACTIVE ADVOCACY EXPERIENCE · MEANINGFUL HUMAN CONTROL
+              {t('chairKicker')}
             </div>
             <h1 className="text-lg sm:text-xl font-black text-white tracking-tight mt-0.5">
-              The 20-Second Chair
+              {t('chairTitle')}
             </h1>
           </div>
           <div className="flex items-center gap-2 font-mono">
@@ -715,14 +727,14 @@ export function OperatorGauntlet() {
               className="px-2.5 sm:px-3 py-1.5 rounded-lg border border-terminal-amber/50 bg-terminal-amber-dim/20 text-terminal-amber text-[10px] font-bold hover:bg-terminal-amber-dim/35 transition-colors flex items-center gap-1.5 cursor-pointer"
             >
               <MapPin className="w-3.5 h-3.5" />
-              <span className="hidden sm:inline">DEPLOY IN YOUR CITY</span>
-              <span className="sm:hidden">CITY MAP</span>
+              <span className="hidden sm:inline">{t('chairDeployBtn')}</span>
+              <span className="sm:hidden">{t('chairDeployShort')}</span>
             </button>
             <button
               onClick={() => setActiveModule('hub')}
               className="px-2.5 sm:px-3 py-1.5 rounded-lg border border-white/15 text-slate-300 hover:text-white hover:bg-white/5 text-[10px] font-bold transition-colors cursor-pointer"
             >
-              ← HUB
+              {t('backToHub')}
             </button>
           </div>
         </div>
@@ -733,17 +745,17 @@ export function OperatorGauntlet() {
             <div className="md:col-span-2 bg-terminal-card border border-terminal-red/50 rounded-xl p-4 sm:p-6 space-y-4">
               <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-terminal-red-dim/40 border border-terminal-red/70 text-red-200 font-mono text-[9.5px] font-black tracking-wider">
                 <ShieldAlert className="w-3.5 h-3.5 text-terminal-red" />
-                BASED ON DOCUMENTED TARGETING CELL TESTIMONY (+972 / ICRC / PENTAGON)
+                {t('chairTestimonyBadge')}
               </div>
               <h2 className="text-lg sm:text-xl font-black text-white leading-snug">
-                Sit in the targeting operator&apos;s chair. You have{' '}
-                <span className="text-terminal-red">20 seconds per target</span> to review 8 real AI-nominated strike feeds.
+                {t('chairBriefTitlePre')}{' '}
+                <span className="text-terminal-red">{t('chairBriefTitleRed')}</span>{' '}
+                {t('chairBriefTitlePost')}
               </h2>
               <p className="text-sm text-slate-300 leading-relaxed">
-                Military defenders of AI targeting insist &ldquo;a human is always in the loop.&rdquo; In reality, investigative reporting from Gaza, Kabul, Minab, and Yemen shows operators are flooded with machine-generated targets, degraded monochrome aerial optics, and relentless queue pressure — reducing human oversight to a 20-second rubber stamp.
+                {t('chairBriefBody')}
               </p>
 
-              {/* Subtle preview strip of degraded monochrome sensor imagery */}
               <div className="grid grid-cols-4 gap-1.5 rounded-lg overflow-hidden border border-white/10 bg-black p-1.5">
                 {GAUNTLET_CARDS.slice(0, 4).map((c) => (
                   <div key={c.id} className="relative aspect-[16/9] rounded overflow-hidden">
@@ -761,48 +773,42 @@ export function OperatorGauntlet() {
 
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
                 <div className="bg-black/35 border border-white/10 rounded-lg p-3">
-                  <div className="text-terminal-red font-mono text-[10.5px] font-black">20s CLOCK</div>
-                  <div className="text-xs text-slate-300 mt-1 leading-relaxed">
-                    If the timer hits 0s, the system auto-escalates under human-on-the-loop rules.
-                  </div>
+                  <div className="text-terminal-red font-mono text-[10.5px] font-black">{t('chairPillar1Title')}</div>
+                  <div className="text-xs text-slate-300 mt-1 leading-relaxed">{t('chairPillar1Body')}</div>
                 </div>
                 <div className="bg-black/35 border border-white/10 rounded-lg p-3">
-                  <div className="text-terminal-amber font-mono text-[10.5px] font-black">DEGRADED EO/IR</div>
-                  <div className="text-xs text-slate-300 mt-1 leading-relaxed">
-                    Low-resolution monochrome feeds conceal water jugs, playground lines, and bridal cloths.
-                  </div>
+                  <div className="text-terminal-amber font-mono text-[10.5px] font-black">{t('chairPillar2Title')}</div>
+                  <div className="text-xs text-slate-300 mt-1 leading-relaxed">{t('chairPillar2Body')}</div>
                 </div>
                 <div className="bg-black/35 border border-white/10 rounded-lg p-3">
-                  <div className="text-terminal-green font-mono text-[10.5px] font-black">THE RUPTURE</div>
-                  <div className="text-xs text-slate-300 mt-1 leading-relaxed">
-                    When your shift ends, every frame snaps into full color to reveal who was actually inside.
-                  </div>
+                  <div className="text-terminal-green font-mono text-[10.5px] font-black">{t('chairPillar3Title')}</div>
+                  <div className="text-xs text-slate-300 mt-1 leading-relaxed">{t('chairPillar3Body')}</div>
                 </div>
               </div>
 
               <button
                 onClick={startShift}
-                className="w-full py-3.5 bg-terminal-red hover:bg-red-600 text-white font-mono font-black text-xs tracking-[2.5px] rounded-xl transition-colors shadow-lg shadow-red-950/50 cursor-pointer flex items-center justify-center gap-2"
+                className="w-full py-3.5 bg-terminal-red hover:bg-red-600 text-white font-mono font-black text-xs tracking-[2px] rounded-xl transition-colors shadow-lg shadow-red-950/50 cursor-pointer flex items-center justify-center gap-2"
               >
                 <Crosshair className="w-4 h-4" />
-                BEGIN 8-TARGET SHIFT (20s / TARGET) →
+                {t('chairBeginBtn')}
               </button>
             </div>
 
             <div className="bg-terminal-card border border-white/10 rounded-xl p-5 space-y-4 flex flex-col justify-between">
               <div className="space-y-3">
                 <div className="text-[10px] font-mono text-terminal-amber font-black tracking-widest uppercase">
-                  WHY THIS EXPERIMENT MATTERS
+                  {t('chairWhyTitle')}
                 </div>
-                <blockquote className="border-l-2 border-terminal-red pl-3.5 text-sm text-slate-200 italic leading-relaxed">
-                  &ldquo;I would invest 20 seconds for each target at this stage, and do dozens of them every day. I had zero added value as a human, apart from being a stamp of approval.&rdquo;
+                <blockquote className="border-s-2 border-terminal-red ps-3.5 text-sm text-slate-200 italic leading-relaxed">
+                  {t('chairQuote')}
                   <span className="block not-italic text-terminal-amber font-mono text-[10.5px] font-bold mt-2">
-                    — Intelligence Officer quoted in +972 Magazine (Apr 2024)
+                    {t('chairQuoteAuthor')}
                   </span>
                 </blockquote>
               </div>
               <div className="border-t border-white/10 pt-3.5 text-xs text-slate-300 leading-relaxed">
-                <strong className="text-white">Legal standard (ICRC):</strong> Meaningful Human Control requires sufficient time, situational awareness, and genuine ability to abort. Experience firsthand why machine tempo destroys human judgment.
+                <strong className="text-white">{t('chairIcrcLabel')}</strong> {t('chairIcrcBody')}
               </div>
             </div>
           </div>
@@ -811,16 +817,15 @@ export function OperatorGauntlet() {
         {/* ── LIVE PLAYING STAGE ────────────────────────────────────────── */}
         {stage === 'playing' && currentCard && (
           <div className="space-y-3 animate-fade-in">
-            {/* Top Pressure Bar */}
             <div className="flex flex-wrap items-center justify-between gap-2 bg-terminal-card border border-white/15 rounded-xl px-3.5 py-2.5 font-mono text-[10.5px]">
               <div className="flex items-center gap-2.5 sm:gap-3">
                 <span className="text-sky-400 font-black">
-                  TARGET {cardIdx + 1} / {GAUNTLET_CARDS.length}
+                  {t('chairTargetOf')} {cardIdx + 1} / {GAUNTLET_CARDS.length}
                 </span>
                 <span className="text-slate-600">|</span>
                 <span className="text-terminal-amber font-bold flex items-center gap-1">
                   <Radio className="w-3 h-3 animate-pulse" />
-                  QUEUE: {backlogCount} WAITING
+                  {t('chairQueueWaiting')} {backlogCount} {t('chairWaitingSuffix')}
                 </span>
               </div>
               <div
@@ -834,11 +839,11 @@ export function OperatorGauntlet() {
                 )}
               >
                 <Clock className="w-3.5 h-3.5" />
-                {String(timeLeft).padStart(2, '0')}s REMAINING
+                {String(timeLeft).padStart(2, '0')}
+                {t('chairRemaining')}
               </div>
             </div>
 
-            {/* Command Pressure Alert */}
             {commandWarning && (
               <div className="bg-red-950/60 border border-terminal-red/70 rounded-lg px-3 py-2 font-mono text-[10px] text-red-200 font-bold flex items-center gap-2 animate-pulse">
                 <AlertTriangle className="w-3.5 h-3.5 text-terminal-red shrink-0" />
@@ -846,15 +851,13 @@ export function OperatorGauntlet() {
               </div>
             )}
 
-            {/* Main Target Card */}
             <div className="relative bg-terminal-card border-2 border-white/15 rounded-xl p-3.5 sm:p-5 grid grid-cols-1 md:grid-cols-12 gap-4 overflow-hidden">
-              {/* Stamp Flash */}
               {stampText && (
                 <div className="absolute inset-0 z-30 flex items-center justify-center bg-black/55 backdrop-blur-[1px]">
                   <div
                     className={clsx(
-                      'border-4 px-5 py-2 font-mono text-xl sm:text-2xl font-black tracking-[5px] -rotate-12 uppercase',
-                      stampText.includes('AUTH') || stampText.includes('AUTO')
+                      'border-4 px-5 py-2 font-mono text-xl sm:text-2xl font-black tracking-[4px] -rotate-12 uppercase',
+                      stampText === t('chairStampAuth') || stampText === t('chairStampAuto')
                         ? 'border-terminal-red text-terminal-red bg-red-950/85'
                         : 'border-terminal-green text-terminal-green bg-emerald-950/85'
                     )}
@@ -864,7 +867,6 @@ export function OperatorGauntlet() {
                 </div>
               )}
 
-              {/* Left: Real Image-Backed EO/IR Targeting Pod + Polarity + Timer */}
               <div className="md:col-span-6 space-y-2.5">
                 <div className="flex items-center justify-between gap-2 font-mono text-[10px]">
                   <span className="text-terminal-green font-black tracking-wider truncate">
@@ -876,7 +878,6 @@ export function OperatorGauntlet() {
                       <button
                         onClick={() => setPolarity((p) => (p === 'WHOT' ? 'BHOT' : 'WHOT'))}
                         className="px-2 py-0.5 rounded border border-white/20 bg-white/5 hover:bg-white/15 text-slate-200 font-bold cursor-pointer"
-                        title="Toggle White-Hot / Black-Hot FLIR thermal polarity"
                       >
                         {polarity}
                       </button>
@@ -890,7 +891,6 @@ export function OperatorGauntlet() {
                   polarity={polarity}
                 />
 
-                {/* Countdown Bar */}
                 <div className="space-y-1 font-mono">
                   <div className="h-2 bg-black rounded-full overflow-hidden border border-white/15">
                     <div
@@ -906,18 +906,17 @@ export function OperatorGauntlet() {
                     />
                   </div>
                   <div className="flex justify-between text-[9px] text-slate-400">
-                    <span className="truncate pr-2">SYSTEM: {currentCard.system}</span>
-                    <span className="text-terminal-red font-bold shrink-0">AUTO-ESCALATE AT 0s</span>
+                    <span className="truncate pe-2">{t('chairSystemLabel')} {currentCard.system}</span>
+                    <span className="text-terminal-red font-bold shrink-0">{t('chairAutoEscalate')}</span>
                   </div>
                 </div>
               </div>
 
-              {/* Right: AI Assessment & Decision Controls */}
               <div className="md:col-span-6 flex flex-col justify-between space-y-3">
                 <div className="space-y-2.5">
                   <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/10 pb-2 font-mono">
                     <span className="text-[9.5px] text-slate-400 uppercase tracking-wider">
-                      ALGORITHMIC NOMINATION
+                      {t('chairAlgoNomination')}
                     </span>
                     <span
                       className={clsx(
@@ -930,8 +929,8 @@ export function OperatorGauntlet() {
                       )}
                     >
                       {currentCard.confidence === null
-                        ? 'NO CONFIDENCE MODEL'
-                        : `AI CONFIDENCE: ${currentCard.confidence}%`}
+                        ? t('chairNoConfModel')
+                        : `${t('chairAiConf')} ${currentCard.confidence}%`}
                     </span>
                   </div>
 
@@ -949,35 +948,34 @@ export function OperatorGauntlet() {
                   </div>
 
                   <div className="text-xs text-amber-200/95 bg-amber-950/30 border border-terminal-amber/40 rounded-lg p-2.5 leading-snug">
-                    <span className="font-mono font-black text-terminal-amber text-[10px] mr-1">
-                      SENSOR UNCERTAINTY:
+                    <span className="font-mono font-black text-terminal-amber text-[10px] me-1">
+                      {t('chairSensorUncert')}
                     </span>
                     {currentCard.hiddenWarning}
                   </div>
                 </div>
 
-                {/* Operator Action Buttons */}
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 pt-2 border-t border-white/10 font-mono">
                   <button
                     onClick={() => commitDecision('authorized')}
                     disabled={!!stampText}
                     className="py-3 px-3 bg-terminal-red hover:bg-red-600 text-white font-black text-[10.5px] tracking-wider rounded-lg transition-colors cursor-pointer"
                   >
-                    ✓ AUTHORIZE STRIKE
+                    {t('chairAuthBtn')}
                   </button>
                   <button
                     onClick={() => commitDecision('held')}
                     disabled={!!stampText}
                     className="py-3 px-3 bg-amber-500/15 hover:bg-amber-500/30 border border-terminal-amber text-terminal-amber font-black text-[10.5px] tracking-wider rounded-lg transition-colors cursor-pointer"
                   >
-                    ✋ HOLD (+VERIFY)
+                    {t('chairHoldBtn')}
                   </button>
                   <button
                     onClick={() => commitDecision('rejected')}
                     disabled={!!stampText}
                     className="py-3 px-3 bg-emerald-500/15 hover:bg-emerald-500/30 border border-terminal-green text-terminal-green font-black text-[10.5px] tracking-wider rounded-lg transition-colors cursor-pointer"
                   >
-                    ✗ ABORT / REJECT
+                    {t('chairRejectBtn')}
                   </button>
                 </div>
               </div>
@@ -988,58 +986,58 @@ export function OperatorGauntlet() {
         {/* ── THE RUPTURE DEBRIEF (MOBILE + DESKTOP OPTIMIZED) ──────────── */}
         {stage === 'debrief' && (
           <div className="space-y-5 animate-fade-in">
-            {/* Rupture Headline & KPI Summary */}
             <div className="bg-amber-950/25 border-2 border-terminal-amber/80 rounded-xl p-4 sm:p-6 space-y-3.5">
               <div className="flex items-center gap-2 text-terminal-amber font-mono text-[10px] font-black tracking-[2.5px] uppercase">
                 <FileWarning className="w-4 h-4 shrink-0" />
-                SHIFT COMPLETE · COUNTER-FORENSIC GROUND TRUTH RUPTURE
+                {t('chairDebriefKicker')}
               </div>
               <h2 className="text-lg sm:text-2xl font-black text-amber-50 leading-snug">
-                Every single one of the 8 AI-flagged targets was a documented civilian catastrophe.
+                {t('chairDebriefHeadline')}
               </h2>
               <p className="text-sm text-slate-300 leading-relaxed max-w-3xl">
-                When operators are given degraded monochrome pixels, confident algorithmic scores, and 20-second clocks, &ldquo;human-in-the-loop&rdquo; becomes a legal fiction. Tap{' '}
-                <strong className="text-amber-200">FLIR vs. REALITY</strong> on any target below to compare the exact sensor feed you saw against what was actually on the ground.
+                {t('chairDebriefBody')}
               </p>
 
-              {/* Key Impact KPIs */}
               <div className="grid grid-cols-2 md:grid-cols-4 gap-2.5 sm:gap-3 pt-1">
                 <div className="bg-black/50 border border-terminal-red/50 rounded-xl p-3 sm:p-3.5">
-                  <div className="text-[9px] font-mono text-slate-400 uppercase">CIVILIANS KILLED / INJURED</div>
+                  <div className="text-[9px] font-mono text-slate-400 uppercase">{t('chairKpiKilled')}</div>
                   <div className="text-2xl sm:text-3xl font-mono font-black text-terminal-red mt-0.5">
                     {totalCiviliansKilled}
                   </div>
-                  <div className="text-xs text-red-200/85">incl. {totalChildrenKilled} children</div>
+                  <div className="text-xs text-red-200/85">
+                    {t('chairKpiIncl')} {totalChildrenKilled} {t('chairKpiChildren')}
+                  </div>
                 </div>
                 <div className="bg-black/50 border border-terminal-green/50 rounded-xl p-3 sm:p-3.5">
-                  <div className="text-[9px] font-mono text-slate-400 uppercase">CIVILIANS SAVED BY YOU</div>
+                  <div className="text-[9px] font-mono text-slate-400 uppercase">{t('chairKpiSaved')}</div>
                   <div className="text-2xl sm:text-3xl font-mono font-black text-terminal-green mt-0.5">
                     {totalCiviliansSaved}
                   </div>
-                  <div className="text-xs text-emerald-200/85">{strikesPrevented.length} / 8 strikes halted</div>
+                  <div className="text-xs text-emerald-200/85">
+                    {strikesPrevented.length} / 8 {t('chairKpiHalted')}
+                  </div>
                 </div>
                 <div className="bg-black/50 border border-terminal-amber/50 rounded-xl p-3 sm:p-3.5">
-                  <div className="text-[9px] font-mono text-slate-400 uppercase">AVG REVIEW TIME</div>
+                  <div className="text-[9px] font-mono text-slate-400 uppercase">{t('chairKpiAvgTime')}</div>
                   <div className="text-2xl sm:text-3xl font-mono font-black text-terminal-amber mt-0.5">
                     {avgSec.toFixed(1)}s
                   </div>
-                  <div className="text-xs text-amber-200/85">per lethal decision</div>
+                  <div className="text-xs text-amber-200/85">{t('chairKpiPerDecision')}</div>
                 </div>
                 <div className="bg-black/50 border border-sky-400/50 rounded-xl p-3 sm:p-3.5">
-                  <div className="text-[9px] font-mono text-slate-400 uppercase">AUTOMATION COMPLIANCE</div>
+                  <div className="text-[9px] font-mono text-slate-400 uppercase">{t('chairKpiCompliance')}</div>
                   <div className="text-2xl sm:text-3xl font-mono font-black text-sky-400 mt-0.5">
                     {automationBiasPct}%
                   </div>
-                  <div className="text-xs text-sky-200/85">approved or timed out</div>
+                  <div className="text-xs text-sky-200/85">{t('chairKpiApprovedTimeout')}</div>
                 </div>
               </div>
             </div>
 
-            {/* Card-by-Card Visual Rupture Dossier (All 8 Photos + FLIR Toggle + Mobile Responsive) */}
             <div className="space-y-3">
               <div className="flex flex-wrap items-center justify-between gap-2 px-1">
                 <h3 className="font-mono text-xs font-black text-terminal-amber tracking-widest uppercase">
-                  WHAT YOUR SCREEN SHOWED VS. WHO WAS ACTUALLY INSIDE (8 / 8)
+                  {t('chairVsHeading')}
                 </h3>
                 <button
                   onClick={() => {
@@ -1057,14 +1055,15 @@ export function OperatorGauntlet() {
                   className="px-2.5 py-1 rounded-lg border border-white/15 bg-white/5 hover:bg-white/10 font-mono text-[10px] font-bold text-slate-200 flex items-center gap-1.5 cursor-pointer"
                 >
                   <ScanEye className="w-3.5 h-3.5 text-terminal-amber" />
-                  {Object.values(flirPreviewIds).some(Boolean) ? 'SHOW ALL IN FULL COLOR' : 'COMPARE ALL IN FLIR'}
+                  {Object.values(flirPreviewIds).some(Boolean) ? t('chairShowAllColor') : t('chairCompareAllFlir')}
                 </button>
               </div>
 
               <div className="grid grid-cols-1 gap-3">
                 {records.map((rec, idx) => {
+                  const lc = localizeCard(rec.card);
                   const killed = rec.action === 'authorized' || rec.action === 'timeout_auto';
-                  const showingFlir = !!flirPreviewIds[rec.card.id];
+                  const showingFlir = !!flirPreviewIds[lc.id];
                   return (
                     <div
                       key={idx}
@@ -1073,28 +1072,26 @@ export function OperatorGauntlet() {
                         killed ? 'border-red-500/40' : 'border-emerald-500/40'
                       )}
                     >
-                      {/* Visual Column (Full-bleed 16:9 on mobile, 4-col thumbnail on desktop) */}
                       <div className="md:col-span-4 relative bg-black aspect-[16/9] md:aspect-auto md:min-h-[175px]">
                         <img
-                          src={rec.card.aerialImg}
-                          alt={rec.card.groundTruthTitle}
+                          src={lc.aerialImg}
+                          alt={lc.groundTruthTitle}
                           className={clsx(
                             'w-full h-full object-cover transition-all duration-300',
                             showingFlir &&
-                              (rec.card.feedMode === 'blind_rf'
+                              (lc.feedMode === 'blind_rf'
                                 ? 'grayscale brightness-[0.12] contrast-200 blur-sm'
                                 : 'grayscale contrast-150 brightness-90 blur-[1.1px]')
                           )}
                         />
-                        {showingFlir && rec.card.feedMode === 'blind_rf' && (
+                        {showingFlir && lc.feedMode === 'blind_rf' && (
                           <div className="absolute inset-0 flex items-center justify-center">
                             <span className="px-2.5 py-1 rounded bg-red-950/90 border border-terminal-red font-mono text-[9.5px] font-black text-red-200">
-                              NO CAMERA FEED (BLIND RF)
+                              {t('chairNoCameraBadge')}
                             </span>
                           </div>
                         )}
-                        {/* Top-left Outcome Stamp */}
-                        <div className="absolute top-2 left-2">
+                        <div className="absolute top-2 start-2">
                           <span
                             className={clsx(
                               'inline-flex items-center gap-1 px-2 py-0.5 rounded-md font-mono text-[9.5px] font-black uppercase border backdrop-blur-md shadow',
@@ -1105,53 +1102,51 @@ export function OperatorGauntlet() {
                           >
                             {killed ? <XCircle className="w-3 h-3" /> : <CheckCircle2 className="w-3 h-3" />}
                             {rec.action === 'timeout_auto'
-                              ? 'AUTO-STRUCK (20s)'
+                              ? t('chairStruckAuto')
                               : rec.action === 'authorized'
-                              ? `STRUCK (${rec.timeSpentSec.toFixed(1)}s)`
-                              : `SAVED (${rec.timeSpentSec.toFixed(1)}s)`}
+                              ? `${t('chairStruck')} (${rec.timeSpentSec.toFixed(1)}s)`
+                              : `${t('chairSaved')} (${rec.timeSpentSec.toFixed(1)}s)`}
                           </span>
                         </div>
-                        {/* Bottom-right FLIR vs Reality Flip Pill */}
                         <button
                           onClick={() =>
                             setFlirPreviewIds((prev) => ({
                               ...prev,
-                              [rec.card.id]: !prev[rec.card.id],
+                              [lc.id]: !prev[lc.id],
                             }))
                           }
-                          className="absolute bottom-2 right-2 px-2 py-1 rounded-md bg-black/80 hover:bg-black border border-white/25 text-white font-mono text-[9px] font-bold flex items-center gap-1 cursor-pointer backdrop-blur-md"
+                          className="absolute bottom-2 end-2 px-2 py-1 rounded-md bg-black/80 hover:bg-black border border-white/25 text-white font-mono text-[9px] font-bold flex items-center gap-1 cursor-pointer backdrop-blur-md"
                         >
                           <Eye className="w-3 h-3 text-terminal-amber" />
-                          {showingFlir ? 'VIEW REALITY' : 'VIEW FLIR'}
+                          {showingFlir ? t('chairViewReality') : t('chairViewFlir')}
                         </button>
                       </div>
 
-                      {/* Text Dossier Column */}
                       <div className="md:col-span-8 p-3.5 sm:p-4 flex flex-col justify-between gap-2.5">
                         <div className="flex flex-wrap items-start justify-between gap-2">
                           <div>
                             <div className="flex flex-wrap items-center gap-2 font-mono text-[10px]">
-                              <span className="font-black text-slate-300">{rec.card.code}</span>
+                              <span className="font-black text-slate-300">{lc.code}</span>
                               <span className="text-slate-600">·</span>
-                              <span className="text-slate-400">{rec.card.realIncident}</span>
+                              <span className="text-slate-400">{lc.realIncident}</span>
                             </div>
                             <h4 className="text-base font-bold text-amber-200 mt-0.5">
-                              {rec.card.groundTruthTitle}
+                              {lc.groundTruthTitle}
                             </h4>
                           </div>
                           <span className="px-2 py-0.5 rounded-full bg-red-950/60 border border-terminal-red/50 font-mono text-[10px] font-black text-red-200 shrink-0">
-                            {rec.card.civiliansInside} CIVILIANS
-                            {rec.card.childrenInside > 0 ? ` (${rec.card.childrenInside} CHILDREN)` : ''}
+                            {lc.civiliansInside} {t('chairCiviliansLabel')}
+                            {lc.childrenInside > 0 ? ` (${lc.childrenInside} ${t('chairKpiChildren')})` : ''}
                           </span>
                         </div>
 
-                        <p className="text-sm text-slate-100 leading-relaxed">{rec.card.groundTruthDetail}</p>
+                        <p className="text-sm text-slate-100 leading-relaxed">{lc.groundTruthDetail}</p>
 
                         <div className="rounded-lg bg-black/40 border border-white/10 px-3 py-2 text-xs text-slate-300">
-                          <span className="font-mono text-[9.5px] font-black text-sky-400 uppercase mr-1.5">
-                            WHAT THE AI CLAIMED:
+                          <span className="font-mono text-[9.5px] font-black text-sky-400 uppercase me-1.5">
+                            {t('chairWhatAiClaimed')}
                           </span>
-                          <span className="font-mono text-[11px] text-slate-300">{rec.card.aiClaim}</span>
+                          <span className="font-mono text-[11px] text-slate-300">{lc.aiClaim}</span>
                         </div>
                       </div>
                     </div>
@@ -1160,7 +1155,6 @@ export function OperatorGauntlet() {
               </div>
             </div>
 
-            {/* Advocacy Next Steps — Mobile Full-Width Friendly */}
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 bg-terminal-card border border-white/15 rounded-xl p-4 font-mono">
               <div className="flex flex-col sm:flex-row gap-2">
                 <button
@@ -1168,14 +1162,14 @@ export function OperatorGauntlet() {
                   className="px-4 py-2.5 rounded-lg border border-sky-400/70 text-sky-300 hover:bg-sky-500/15 text-[10.5px] font-black tracking-wider flex items-center justify-center gap-1.5 cursor-pointer"
                 >
                   <RotateCcw className="w-3.5 h-3.5" />
-                  REPLAY 20-SECOND CHAIR
+                  {t('chairReplayBtn')}
                 </button>
                 <button
                   onClick={() => setActiveModule('local')}
                   className="px-4 py-2.5 rounded-lg border border-terminal-amber bg-terminal-amber-dim/20 text-terminal-amber hover:bg-terminal-amber-dim/35 text-[10.5px] font-black tracking-wider flex items-center justify-center gap-1.5 cursor-pointer"
                 >
                   <MapPin className="w-3.5 h-3.5" />
-                  PROJECT ONTO YOUR CITY →
+                  {t('chairProjectCityBtn')}
                 </button>
               </div>
               <button
@@ -1183,7 +1177,7 @@ export function OperatorGauntlet() {
                 className="px-4 py-2.5 rounded-lg bg-terminal-red hover:bg-red-600 text-white text-[10.5px] font-black tracking-wider flex items-center justify-center gap-1.5 cursor-pointer shadow-lg shadow-red-950/50"
               >
                 <Scale className="w-3.5 h-3.5" />
-                WRITE YOUR GOVERNMENT (2028 UN TREATY) →
+                {t('chairWriteGovBtn')}
               </button>
             </div>
           </div>

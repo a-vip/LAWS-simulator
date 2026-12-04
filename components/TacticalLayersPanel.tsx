@@ -1,6 +1,7 @@
 'use client';
 import { useState } from 'react';
 import { useMapLayerStore } from '@/store/mapLayers';
+import { useT } from '@/lib/i18n';
 import { Layers, ChevronRight, Eye, EyeOff, Radio, Target, Shield, Map, Crosshair, Search, X } from 'lucide-react';
 import clsx from 'clsx';
 
@@ -64,6 +65,7 @@ const LAYER_GROUPS: LayerGroup[] = [
 ];
 
 export function TacticalLayersPanel() {
+  const t = useT();
   const { layers, subLayers, panelOpen, toggleLayer, toggleSubLayer, setPanelOpen, setAllLayers } = useMapLayerStore();
   const [query, setQuery] = useState('');
 
@@ -91,7 +93,7 @@ export function TacticalLayersPanel() {
         style={{ backdropFilter: 'blur(8px)' }}
       >
         <Layers className="w-3.5 h-3.5" />
-        LAYERS
+        {t('hudLayers')}
         <ChevronRight className={clsx('w-3 h-3 transition-transform duration-200', panelOpen && 'rotate-90')} />
       </button>
 
@@ -104,7 +106,7 @@ export function TacticalLayersPanel() {
       >
         {/* Panel header */}
         <div className="flex items-center justify-between px-3 py-2 border-b border-terminal-border">
-          <span className="text-terminal-text font-bold tracking-widest">MAP LAYERS</span>
+          <span className="text-terminal-text font-bold tracking-widest">{t('mapLayersTitle')}</span>
           <div className="flex gap-1">
             <button
               onClick={() => setAllLayers(true)}
@@ -130,7 +132,7 @@ export function TacticalLayersPanel() {
             type="text"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="Filter overlays..."
+            placeholder={t('filterOverlaysPlaceholder')}
             className="w-full bg-transparent text-[8.5px] text-terminal-text placeholder:text-terminal-text-faint outline-none font-mono"
           />
           {query && (

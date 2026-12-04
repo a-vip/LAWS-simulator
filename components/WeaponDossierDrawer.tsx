@@ -1,15 +1,21 @@
 'use client';
 import { useSimulationStore } from '@/store/simulation';
 import { getDossiersForScenario, WEAPON_DOSSIERS } from '@/lib/engine/weaponDossiers';
+import { getLocalizedScenarioBrief } from '@/lib/engine/plainBriefs';
+import { useLocale, useT } from '@/lib/i18n';
 import { X, Cpu, ShieldAlert, ExternalLink, Crosshair, Database } from 'lucide-react';
 import clsx from 'clsx';
 
 export function WeaponDossierDrawer() {
+  const t = useT();
+  const locale = useLocale();
   const dossierOpen = useSimulationStore((s) => s.dossierOpen);
   const setDossierOpen = useSimulationStore((s) => s.setDossierOpen);
   const activeScenario = useSimulationStore((s) => s.activeScenario);
 
   if (!dossierOpen) return null;
+
+  const plain = activeScenario ? getLocalizedScenarioBrief(activeScenario.id, locale) : null;
 
   const scenarioDossiers = activeScenario
     ? getDossiersForScenario(activeScenario.relatedWeaponIds ?? [])
@@ -32,11 +38,11 @@ export function WeaponDossierDrawer() {
           <div>
             <div className="flex items-center gap-2 text-terminal-blue font-black text-xs tracking-widest">
               <Database className="w-4 h-4" />
-              HARDWARE &amp; AI SYSTEM DOSSIERS
+              {t('dossiersTitle')}
             </div>
             <div className="text-[8.5px] text-terminal-text-faint mt-0.5">
-              Synced with laws-open-dataset · Verified systems in{' '}
-              {activeScenario ? activeScenario.title : 'Global Registry'}
+              {t('dossiersSubPrefix')}{' '}
+              {plain?.plainTitle ?? (activeScenario ? activeScenario.title : 'Global Registry')}
             </div>
           </div>
           <button
@@ -81,16 +87,16 @@ export function WeaponDossierDrawer() {
 
                 <div className="grid grid-cols-2 gap-2 text-[8.5px] bg-black/30 rounded p-2 border border-terminal-border/50">
                   <div>
-                    <span className="text-terminal-text-faint block text-[7.5px]">DEVELOPER</span>
+                    <span className="text-terminal-text-faint block text-[7.5px]">{t('dossierDev')}</span>
                     <span className="text-terminal-text font-bold">{w.developer}</span>
                   </div>
                   <div>
-                    <span className="text-terminal-text-faint block text-[7.5px]">ORIGIN STATE</span>
+                    <span className="text-terminal-text-faint block text-[7.5px]">{t('dossierOrigin')}</span>
                     <span className="text-terminal-blue font-bold">{w.country}</span>
                   </div>
                   <div className="col-span-2">
                     <span className="text-terminal-text-faint block text-[7.5px]">
-                      DEPLOYMENT STATUS
+                      {t('dossierStatus')}
                     </span>
                     <span className="text-terminal-amber font-bold">{w.deploymentStatus}</span>
                   </div>
@@ -101,7 +107,7 @@ export function WeaponDossierDrawer() {
                 <div className="bg-terminal-red-dim/15 border border-terminal-red/40 rounded p-2 text-[8.5px] leading-snug">
                   <div className="flex items-center gap-1 text-terminal-red font-black uppercase text-[8px] mb-0.5">
                     <ShieldAlert className="w-3 h-3 shrink-0" />
-                    IHL &amp; ACCOUNTABILITY RISK
+                    {t('dossierIhlRisk')}
                   </div>
                   <div className="text-red-100/85">{w.ihlRisk}</div>
                 </div>
@@ -117,7 +123,7 @@ export function WeaponDossierDrawer() {
                     rel="noopener noreferrer"
                     className="flex items-center gap-1 text-terminal-blue hover:text-blue-300 font-bold"
                   >
-                    PRIMARY DOSSIER <ExternalLink className="w-2.5 h-2.5" />
+                    {t('dossierPrimaryLink')} <ExternalLink className="w-2.5 h-2.5" />
                   </a>
                 </div>
               </div>

@@ -1,6 +1,7 @@
 'use client';
 import { useEffect, useRef, useState, useCallback } from 'react';
 import { useSimulationStore } from '@/store/simulation';
+import { useT } from '@/lib/i18n';
 import { SIM_VERSION } from '@/lib/constants';
 import { formatLat, formatLng } from '@/lib/format';
 import { ZoomIn, Orbit, Eye, ChevronLeft, Database, Crosshair, Layers, Radio, List } from 'lucide-react';
@@ -898,6 +899,7 @@ export function Map3DView({
   onOpenDrawer?: (drawer: 'missions' | 'evidence') => void;
   hideDrawerTriggers?: boolean;
 }) {
+  const t = useT();
   const [hasGoogleKey] = useState(() => !!process.env.NEXT_PUBLIC_GOOGLE_MAPS_API_KEY);
   const [googleFailed, setGoogleFailed] = useState(false);
   const [spectralMode, setSpectralMode] = useState(false);
@@ -956,7 +958,7 @@ export function Map3DView({
             title="Return to Command Hub"
           >
             <ChevronLeft className="w-3.5 h-3.5 group-hover:-translate-x-0.5 transition-transform" />
-            <span className="hidden sm:inline">HUB</span>
+            <span className="hidden sm:inline">{t('hudHub')}</span>
           </button>
         )}
 
@@ -970,10 +972,10 @@ export function Map3DView({
               color: '#cbd5e1',
               backdropFilter: 'blur(10px)',
             }}
-            title="Switch mission scenario"
+            title={t('hudMissions')}
           >
             <List className="w-3.5 h-3.5" />
-            <span className="hidden md:inline">MISSIONS</span>
+            <span className="hidden md:inline">{t('hudMissions')}</span>
           </button>
         )}
 
@@ -1018,6 +1020,7 @@ function MapHUD({
   onOpenDrawer?: (drawer: 'missions' | 'evidence') => void;
   hideDrawerTriggers?: boolean;
 }) {
+  const t = useT();
   const {
     phase,
     activeScenario,
@@ -1054,7 +1057,7 @@ function MapHUD({
 
       {/* Top Center Plain-English Dual-Lens Switcher */}
       {hasActive && activeScenario && (
-        <div className="absolute top-2.5 left-1/2 -translate-x-1/2 z-20 flex items-center bg-[#060b14]/92 border border-white/20 rounded-lg p-0.5 shadow-2xl font-mono text-[9.5px] sm:text-[10px] backdrop-blur-md">
+        <div className="absolute top-2.5 left-1/2 -translate-x-1/2 z-20 flex items-center bg-[#060b14]/90 border border-white/20 rounded-lg p-0.5 shadow-2xl font-mono text-[9.5px] sm:text-[10px] backdrop-blur-md">
           <button
             onClick={() => setLensMode('killchain')}
             className={clsx(
@@ -1063,10 +1066,10 @@ function MapHUD({
                 ? 'bg-sky-500/25 text-sky-300 border border-sky-400/60'
                 : 'text-slate-400 hover:text-white'
             )}
-            title="See what the targeting software displays"
+            title={t('aiView')}
           >
             <Crosshair className="w-3 h-3 shrink-0" />
-            <span>AI VIEW</span>
+            <span>{t('aiView')}</span>
           </button>
           <button
             onClick={() => setLensMode('ground_truth')}
@@ -1076,10 +1079,10 @@ function MapHUD({
                 ? 'bg-terminal-amber/25 text-amber-300 border border-terminal-amber/75'
                 : 'text-slate-400 hover:text-amber-300'
             )}
-            title="Reveal the verified human reality on the ground"
+            title={t('groundReality')}
           >
             <Layers className="w-3 h-3 shrink-0" />
-            <span>REALITY</span>
+            <span>{t('groundReality')}</span>
           </button>
         </div>
       )}
@@ -1091,10 +1094,10 @@ function MapHUD({
             <button
               onClick={() => onOpenDrawer('evidence')}
               className="text-[9.5px] px-2.5 py-1.5 rounded-lg border border-sky-400/40 bg-[#060b14]/90 text-sky-300 hover:bg-sky-500/20 font-bold uppercase flex items-center gap-1 cursor-pointer backdrop-blur-md transition-colors"
-              title="Open live evidence signals & database audit"
+              title={t('hudSignals')}
             >
               <Radio className="w-3 h-3 animate-pulse" />
-              <span className="hidden md:inline">SIGNALS</span>
+              <span className="hidden md:inline">{t('hudSignals')}</span>
               <span>
                 {ingestedSignalIds.length}/{activeScenario.evidenceSignals.length}
               </span>
@@ -1104,10 +1107,10 @@ function MapHUD({
           <button
             onClick={() => setDossierOpen(true)}
             className="hidden sm:flex text-[9.5px] px-2.5 py-1.5 rounded-lg border border-white/20 bg-[#060b14]/90 text-slate-200 hover:border-sky-400 hover:text-sky-300 font-bold uppercase items-center gap-1 cursor-pointer backdrop-blur-md transition-colors"
-            title="Inspect documented hardware & AI systems"
+            title={t('hudSystems')}
           >
             <Database className="w-3 h-3" />
-            <span className="hidden lg:inline">SYSTEMS</span>
+            <span className="hidden lg:inline">{t('hudSystems')}</span>
           </button>
 
           <div
@@ -1122,14 +1125,14 @@ function MapHUD({
                 : 'bg-emerald-950/85 border-terminal-green text-emerald-300'
             )}
           >
-            {activeScenario.confidenceThreshold <= 0 ? 'INDISCRIMINATE' : `AI: ${confidenceScore.toFixed(0)}%`}
+            {activeScenario.confidenceThreshold <= 0 ? t('noneIndiscriminate') : `AI: ${confidenceScore.toFixed(0)}%`}
           </div>
         </div>
       )}
 
       {/* Subtle Telemetry Coordinates Strip (Desktop Top-Left below buttons) */}
       {hasActive && activeScenario && (
-        <div className="hidden md:flex absolute top-14 left-2.5 font-mono text-[9.5px] text-slate-300 items-center gap-2.5 pointer-events-none z-10 bg-[#060b14]/78 px-2.5 py-1 rounded-lg border border-white/10 backdrop-blur-md">
+        <div className="hidden md:flex absolute top-14 left-2.5 font-mono text-[9.5px] text-slate-300 items-center gap-2.5 pointer-events-none z-10 bg-[#060b14]/80 px-2.5 py-1 rounded-lg border border-white/10 backdrop-blur-md">
           <span className="text-emerald-400 font-bold">{formatClock(missionTimeSec)}</span>
           <span className="text-white/20">|</span>
           <span>
@@ -1142,7 +1145,7 @@ function MapHUD({
 
       {/* Compact Camera Controls Pill (Top-Right Below Header — Never Collides With Story Dock!) */}
       <div className="hidden sm:flex absolute top-14 right-2.5 flex-col gap-1 z-20 font-mono text-[9px] pointer-events-auto">
-        <div className="flex items-center bg-[#060b14]/88 border border-white/15 rounded-lg overflow-hidden backdrop-blur-md">
+        <div className="flex items-center bg-[#060b14]/90 border border-white/15 rounded-lg overflow-hidden backdrop-blur-md">
           <button
             onClick={() => setViewMode('satellite')}
             className={clsx(
@@ -1150,7 +1153,7 @@ function MapHUD({
               viewMode === 'satellite' ? 'bg-sky-500 text-slate-950' : 'text-slate-300 hover:text-white'
             )}
           >
-            Wide
+            {t('hudWide')}
           </button>
           <button
             onClick={() => setViewMode('drone')}
@@ -1159,7 +1162,7 @@ function MapHUD({
               viewMode === 'drone' ? 'bg-sky-500 text-slate-950' : 'text-slate-300 hover:text-white'
             )}
           >
-            <ZoomIn className="w-3 h-3" /> Close
+            <ZoomIn className="w-3 h-3" /> {t('hudClose')}
           </button>
           <button
             onClick={() => setOrbitActive(!orbitActive)}

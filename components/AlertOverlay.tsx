@@ -1,6 +1,7 @@
 'use client';
 import { useState, useEffect } from 'react';
 import { useSimulationStore } from '@/store/simulation';
+import { useT } from '@/lib/i18n';
 import { AlertTriangle, X } from 'lucide-react';
 
 /**
@@ -8,6 +9,7 @@ import { AlertTriangle, X } from 'lucide-react';
  * remain 100% unobstructed on Desktop and Mobile.
  */
 export function AlertOverlay() {
+  const t = useT();
   const phase = useSimulationStore((s) => s.phase);
   const viewMode = useSimulationStore((s) => s.viewMode);
   const activeModule = useSimulationStore((s) => s.activeModule);
@@ -39,13 +41,13 @@ export function AlertOverlay() {
           <div className="min-w-0">
             <div className="text-[10.5px] font-black text-terminal-red tracking-wider uppercase">
               {isIndiscriminate
-                ? 'INDISCRIMINATE DETONATION ARMED'
-                : `AI THRESHOLD CROSSED (${confidenceScore.toFixed(0)}% CONFIDENCE)`}
+                ? t('alertIndiscriminate')
+                : `${t('alertThresholdCrossed')} (${confidenceScore.toFixed(0)}% ${t('alertConfidenceSuffix')})`}
             </div>
             <div className="text-[11px] text-red-100/90 font-sans truncate">
               {isIndiscriminate
-                ? 'Zero visual check of who holds each device.'
-                : `${Math.max(0, 100 - Math.round(confidenceScore))}% chance this machine assessment is wrong.`}
+                ? t('alertZeroVisual')
+                : `${Math.max(0, 100 - Math.round(confidenceScore))}${t('alertWrongChanceSuffix')}`}
             </div>
           </div>
         </div>

@@ -2719,7 +2719,7 @@ export const TREATY_COUNTRIES: CountryTreatyRecord[] = [
   {
     "code": "RU",
     "name": "Russian Federation",
-    "region": "Asia-Pacific",
+    "region": "Eastern Europe",
     "position": "AGAINST",
     "unga79Vote": "NO",
     "unga2026Vote": "NO",

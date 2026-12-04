@@ -5,6 +5,17 @@ import { X, ChevronDown, ChevronRight, Terminal } from 'lucide-react';
 // Kept in-code — update this array with each git push to keep the changelog current
 export const LAWS_CHANGELOG = [
   {
+    version: 'v7.1.0',
+    date: '2026-12-04',
+    title: 'Complete 4-Language UN Translation Engine (EN/FR/ES/AR-RTL) & 194 Cross-Platform SVG Flags',
+    isMajor: true,
+    bullets: [
+      'Complete End-to-End UN Multilingual Support (English, Français, Español, العربية with full RTL): fixed the broken i18n wiring and faithfully translated the entire platform — Header, Nav, Command Hub, all 17 Scenarios & 187 live simulation steps, Map HUD, Floating Story Dock, Forensic Assessment & 5-Actor Accountability Vacuum, all 8 20-Second Chair cards & debrief, Deploy in Your Own City, all 4 2026 Autonomy Ratchet stages, M1–M6 educational modules, drawers, Feedback modal, and 193-state Treaty Tracker with native CLDR country names (Intl.DisplayNames) and localized diplomatic letters.',
+      '194 Crisp Cross-Platform SVG Flags (Zero Windows Emoji Failure): added local 4:3 SVG vector flags for all 193 UN Member States plus the UN emblem — rendered crisply on the Desktop & Mobile language switcher badges (including an always-visible Mobile Flag+Code dropdown in the header) and on every row, mobile card, and dossier header of the 193-State Treaty Tracker across Windows, macOS, Linux, iOS, and Android.',
+      'Persistent Language Selection & Deep-Linking: automatically remembers selected language in localStorage and supports ?lang=en|fr|es|ar shareable URLs for UN Geneva/New York delegations.',
+    ],
+  },
+  {
     version: 'v7.0.0',
     date: '2026-12-04',
     title: 'All 193 UN Member States Treaty Tracker · Image-Backed FLIR Chair · Real-Physics City Blast Simulator · Compact Mobile Story Dock',

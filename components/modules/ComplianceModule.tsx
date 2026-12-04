@@ -4,6 +4,7 @@ import {
   ExternalLink, AlertTriangle, ChevronDown, ChevronRight,
   XCircle, CheckCircle, Scale, Shield, Zap, Eye, BookOpen,
 } from 'lucide-react';
+import { useT } from '@/lib/i18n';
 
 // ─────────────────────────────────────────────────────────────────────────────
 // M6: IHL COMPLIANCE & ACCOUNTABILITY
@@ -217,10 +218,11 @@ export function ComplianceModule() {
     return () => clearInterval(id);
   }, []);
 
+  const t = useT();
   const TABS: { id: TabId; label: string; icon: React.ReactNode }[] = [
-    { id: 'principles', label: 'IHL VIOLATIONS',    icon: <Scale className="w-3 h-3" /> },
-    { id: 'cases',      label: 'DOCUMENTED CASES',  icon: <AlertTriangle className="w-3 h-3" /> },
-    { id: 'documents',  label: 'KEY DOCUMENTS',     icon: <BookOpen className="w-3 h-3" /> },
+    { id: 'principles', label: t('m6TabViolations'),    icon: <Scale className="w-3 h-3" /> },
+    { id: 'cases',      label: t('m6TabCases'),         icon: <AlertTriangle className="w-3 h-3" /> },
+    { id: 'documents',  label: t('m6TabDocs'),          icon: <BookOpen className="w-3 h-3" /> },
   ];
 
   return (
@@ -236,13 +238,13 @@ export function ComplianceModule() {
       >
         <div>
           <div className="text-[8px] tracking-widest mb-0.5" style={{ color: '#ff1a2e' }}>
-            MODULE 6 // IHL COMPLIANCE & ACCOUNTABILITY
+            {t('m6Tag')}
           </div>
           <div className="font-bold" style={{ fontSize: 13 }}>
-            HUMANITARIAN COMPLIANCE ASSESSMENT
+            {t('m6Title')}
           </div>
           <div className="text-[7.5px]" style={{ color: '#536878' }}>
-            International Humanitarian Law vs. documented LAWS deployments  ·  ICRC / HRW / UN CCW
+            {t('m6Sub')}
           </div>
         </div>
         <div className="flex items-center gap-3 shrink-0">
@@ -254,13 +256,13 @@ export function ComplianceModule() {
             onMouseEnter={e => (e.currentTarget.style.background = 'rgba(236,72,153,0.18)')}
             onMouseLeave={e => (e.currentTarget.style.background = 'rgba(236,72,153,0.1)')}
           >
-            <ExternalLink className="w-2.5 h-2.5" /> SIGN THE PETITION
+            <ExternalLink className="w-2.5 h-2.5" /> {t('signPetitionBtn')}
           </a>
           <span
             className="px-2.5 py-1.5 rounded border text-[7.5px] font-bold"
             style={{ background: 'rgba(255,26,46,0.1)', borderColor: 'rgba(255,26,46,0.35)', color: '#ff1a2e' }}
           >
-            NO BINDING TREATY
+            {t('m6NoBinding')}
           </span>
         </div>
       </div>
@@ -276,7 +278,7 @@ export function ComplianceModule() {
           <div className="flex items-center gap-1.5 mb-2">
             <Scale className="w-3.5 h-3.5 shrink-0" style={{ color: '#0096ff' }} />
             <span className="font-bold text-[9px] tracking-wider" style={{ color: '#0096ff' }}>
-              WHAT IHL REQUIRES
+              {t('m6WhatIhlRequires')}
             </span>
           </div>
           <div className="text-[7px] mb-3 leading-relaxed" style={{ color: '#536878' }}>
@@ -306,14 +308,14 @@ export function ComplianceModule() {
         >
           {/* Gauge column */}
           <div className="flex flex-col items-center shrink-0">
-            <div className="text-[7.5px] font-bold tracking-widest mb-1" style={{ color: '#ff1a2e' }}>IHL SCORE</div>
+            <div className="text-[7.5px] font-bold tracking-widest mb-1" style={{ color: '#ff1a2e' }}>{t('m6IhlScore')}</div>
             <ComplianceGauge />
             <div
               className="font-bold text-center mt-0.5"
               style={{ fontSize: 8.5, color: '#ff1a2e', lineHeight: 1.3 }}
             >
               {pulseCount}/{IHL_PRINCIPLES.length}<br />
-              <span style={{ fontSize: 6.5, color: 'rgba(255,26,46,0.7)' }}>VIOLATED</span>
+              <span style={{ fontSize: 6.5, color: 'rgba(255,26,46,0.7)' }}>{t('m6Violated')}</span>
             </div>
             <div className="text-[6px] text-center mt-0.5" style={{ color: '#536878' }}>documented LAWS<br />deployments</div>
           </div>
@@ -323,7 +325,7 @@ export function ComplianceModule() {
 
           {/* Principle list */}
           <div className="flex-1 space-y-2 py-1">
-            <div className="text-[7px] font-bold tracking-wider mb-2" style={{ color: '#536878' }}>5 BINDING IHL PRINCIPLES</div>
+            <div className="text-[7px] font-bold tracking-wider mb-2" style={{ color: '#536878' }}>{t('m6BindingPrinciples')}</div>
             {IHL_PRINCIPLES.map((p, i) => (
               <div key={p.id} className="flex items-center gap-2">
                 <div

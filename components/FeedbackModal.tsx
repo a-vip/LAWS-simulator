@@ -3,6 +3,7 @@ import { useState, useEffect, useCallback } from 'react';
 import { createPortal } from 'react-dom';
 import { MessageSquare, X, Send, CheckCircle, AlertCircle, ChevronDown } from 'lucide-react';
 import { SIM_VERSION } from '@/lib/constants';
+import { useT } from '@/lib/i18n';
 
 const REPORT_TYPES = [
   { id: 'bug',      label: '🐛 Bug Report',            desc: 'Something is broken or not working as expected' },
@@ -55,6 +56,7 @@ interface FeedbackModalProps {
 }
 
 export function FeedbackModal({ onClose }: FeedbackModalProps) {
+  const t = useT();
   const [type,      setType]      = useState<ReportTypeId>('bug');
   const [subject,   setSubject]   = useState('');
   const [details,   setDetails]   = useState('');
@@ -132,10 +134,10 @@ export function FeedbackModal({ onClose }: FeedbackModalProps) {
             <MessageSquare style={{ width: 14, height: 14, color: '#0096ff' }} />
             <div>
               <div style={{ fontSize: 10, fontWeight: 800, color: '#0096ff', letterSpacing: '0.1em' }}>
-                FEEDBACK &amp; INTELLIGENCE REPORT
+                {t('fbTitle')}
               </div>
               <div style={{ fontSize: 7.5, color: '#829ab1', marginTop: 2 }}>
-                LAWS-SIM {SIM_VERSION}  ·  Reports sent directly to the developer
+                LAWS-SIM {SIM_VERSION}  ·  {t('fbSubtitle')}
               </div>
             </div>
           </div>
@@ -157,24 +159,23 @@ export function FeedbackModal({ onClose }: FeedbackModalProps) {
             <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', padding: '32px 16px', gap: 14, textAlign: 'center' }}>
               <CheckCircle style={{ width: 36, height: 36, color: '#00d47e' }} />
               <div style={{ fontSize: 14, fontWeight: 800, color: '#ccd6e0', letterSpacing: '0.04em' }}>
-                TRANSMISSION CONFIRMED
+                {t('fbConfirmed')}
               </div>
               <div style={{ fontSize: 10, color: '#536878', lineHeight: 1.6, maxWidth: 320 }}>
-                Your report has been securely transmitted. The developer will review it shortly.
-                Thank you for helping improve the simulation.
+                {t('fbConfirmedBody')}
               </div>
               <div style={{ display: 'flex', gap: 10, marginTop: 8 }}>
                 <button
                   onClick={() => { setSuccess(false); setSubject(''); setDetails(''); setEmail(''); }}
                   style={{ background: 'rgba(0,150,255,0.08)', border: '1px solid rgba(0,150,255,0.28)', color: '#0096ff', borderRadius: 6, padding: '8px 18px', fontSize: 9, fontWeight: 800, cursor: 'pointer', letterSpacing: '0.08em', fontFamily: 'monospace' }}
                 >
-                  SUBMIT ANOTHER
+                  {t('fbSubmitAnother')}
                 </button>
                 <button
                   onClick={onClose}
                   style={{ background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(255,255,255,0.1)', color: '#ccd6e0', borderRadius: 6, padding: '8px 18px', fontSize: 9, fontWeight: 800, cursor: 'pointer', letterSpacing: '0.08em', fontFamily: 'monospace' }}
                 >
-                  CLOSE
+                  {t('provClose')}
                 </button>
               </div>
             </div>
@@ -191,7 +192,7 @@ export function FeedbackModal({ onClose }: FeedbackModalProps) {
 
               {/* Report type grid */}
               <div>
-                <span style={LABEL_STYLE}>Report Type</span>
+                <span style={LABEL_STYLE}>{t('fbReportType')}</span>
                 <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 6 }}>
                   {REPORT_TYPES.map(rt => (
                     <button
@@ -221,7 +222,7 @@ export function FeedbackModal({ onClose }: FeedbackModalProps) {
               {/* Module + Subject row */}
               <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
                 <div>
-                  <label style={LABEL_STYLE}>Module / Area</label>
+                  <label style={LABEL_STYLE}>{t('fbModuleArea')}</label>
                   <div style={{ position: 'relative' }}>
                     <select
                       value={module}
@@ -234,7 +235,7 @@ export function FeedbackModal({ onClose }: FeedbackModalProps) {
                   </div>
                 </div>
                 <div>
-                  <label style={LABEL_STYLE}>Your Email (Optional)</label>
+                  <label style={LABEL_STYLE}>{t('fbEmailOptional')}</label>
                   <input
                     type="email"
                     placeholder="anonymous@simulation.net"
@@ -249,10 +250,10 @@ export function FeedbackModal({ onClose }: FeedbackModalProps) {
 
               {/* Subject */}
               <div>
-                <label style={LABEL_STYLE}>Subject <span style={{ color: '#ff1a2e' }}>*</span></label>
+                <label style={LABEL_STYLE}>{t('fbSubject')} <span style={{ color: '#ff1a2e' }}>*</span></label>
                 <input
                   type="text"
-                  placeholder="Brief summary of your report..."
+                  placeholder={t('fbSubjectPlaceholder')}
                   value={subject}
                   onChange={e => setSubject(e.target.value)}
                   required
@@ -264,10 +265,10 @@ export function FeedbackModal({ onClose }: FeedbackModalProps) {
 
               {/* Details */}
               <div>
-                <label style={LABEL_STYLE}>Details &amp; Description <span style={{ color: '#ff1a2e' }}>*</span></label>
+                <label style={LABEL_STYLE}>{t('fbDetails')} <span style={{ color: '#ff1a2e' }}>*</span></label>
                 <textarea
                   rows={4}
-                  placeholder="Please provide as much context as possible. For bugs, describe what you expected vs. what happened. For features, explain the use case..."
+                  placeholder={t('fbDetailsPlaceholder')}
                   value={details}
                   onChange={e => setDetails(e.target.value)}
                   required
@@ -279,7 +280,7 @@ export function FeedbackModal({ onClose }: FeedbackModalProps) {
 
               {/* Anonymous notice */}
               <div style={{ fontSize: 8, color: '#2a3a4a', lineHeight: 1.6, paddingTop: 2 }}>
-                📡 All submissions are anonymous unless you provide an email. This sim is a disarmament advocacy tool — all feedback helps improve it.
+                📡 {t('fbAnonNotice')}
               </div>
 
               {/* Submit */}
@@ -300,7 +301,7 @@ export function FeedbackModal({ onClose }: FeedbackModalProps) {
                 onMouseLeave={e => { if (!loading) e.currentTarget.style.boxShadow = '0 0 16px rgba(0,150,255,0.2)'; }}
               >
                 <Send style={{ width: 12, height: 12 }} />
-                {loading ? 'TRANSMITTING...' : 'SUBMIT INTELLIGENCE REPORT'}
+                {loading ? t('fbTransmitting') : t('fbSubmitBtn')}
               </button>
             </form>
           )}

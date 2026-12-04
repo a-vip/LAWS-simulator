@@ -1,20 +1,22 @@
 'use client';
 import { useSimulationStore } from '@/store/simulation';
+import { useT, type UiKey } from '@/lib/i18n';
 
-const MODULES = [
-  { id: 'hub',        label: 'HUB',          shortLabel: 'HUB',  activeColor: '#00d47e',  dimColor: '#00d47e40' },
-  { id: 'gauntlet',   label: '20s CHAIR',    shortLabel: '20s',  activeColor: '#ff1a2e',  dimColor: '#ff1a2e55' },
-  { id: 'local',      label: 'CITY MAP',     shortLabel: 'CITY', activeColor: '#ffaa00',  dimColor: '#ffaa0055' },
-  { id: 'ratchet',    label: '2026 EW',      shortLabel: 'EW',   activeColor: '#c084fc',  dimColor: '#c084fc55' },
-  { id: 'pipeline',   label: 'M1: PIPE',     shortLabel: 'M1',   activeColor: '#38bdf8',  dimColor: '#38bdf840' },
-  { id: 'lavender',   label: 'M2: LAVENDER', shortLabel: 'M2',   activeColor: '#ffaa00',  dimColor: '#ffaa0040' },
-  { id: 'habsora',    label: 'M3: HABSORA',  shortLabel: 'M3',   activeColor: '#ff6600',  dimColor: '#ff660040' },
-  { id: 'daddy',      label: 'M4: DADDY',    shortLabel: 'M4',   activeColor: '#ff1a2e',  dimColor: '#ff1a2e40' },
-  { id: 'human',      label: 'M5: HUMAN',    shortLabel: 'M5',   activeColor: '#ffaa00',  dimColor: '#ffaa0040' },
-  { id: 'compliance', label: 'M6: IHL',      shortLabel: 'M6',   activeColor: '#00d47e',  dimColor: '#00d47e40' },
-] as const;
+const MODULES: { id: string; key: UiKey; shortLabel: string; activeColor: string; dimColor: string }[] = [
+  { id: 'hub',        key: 'navHub',     shortLabel: 'HUB',  activeColor: '#00d47e',  dimColor: '#00d47e40' },
+  { id: 'gauntlet',   key: 'navChair',   shortLabel: '20s',  activeColor: '#ff1a2e',  dimColor: '#ff1a2e55' },
+  { id: 'local',      key: 'navCity',    shortLabel: 'CITY', activeColor: '#ffaa00',  dimColor: '#ffaa0055' },
+  { id: 'ratchet',    key: 'navRatchet', shortLabel: 'EW',   activeColor: '#c084fc',  dimColor: '#c084fc55' },
+  { id: 'pipeline',   key: 'navM1',      shortLabel: 'M1',   activeColor: '#38bdf8',  dimColor: '#38bdf840' },
+  { id: 'lavender',   key: 'navM2',      shortLabel: 'M2',   activeColor: '#ffaa00',  dimColor: '#ffaa0040' },
+  { id: 'habsora',    key: 'navM3',      shortLabel: 'M3',   activeColor: '#ff6600',  dimColor: '#ff660040' },
+  { id: 'daddy',      key: 'navM4',      shortLabel: 'M4',   activeColor: '#ff1a2e',  dimColor: '#ff1a2e40' },
+  { id: 'human',      key: 'navM5',      shortLabel: 'M5',   activeColor: '#ffaa00',  dimColor: '#ffaa0040' },
+  { id: 'compliance', key: 'navM6',      shortLabel: 'M6',   activeColor: '#00d47e',  dimColor: '#00d47e40' },
+];
 
 export function ModuleNav() {
+  const t = useT();
   const activeModule = useSimulationStore((s) => s.activeModule);
   const setActiveModule = useSimulationStore((s) => s.setActiveModule);
 
@@ -40,9 +42,9 @@ export function ModuleNav() {
             style={{
               padding: '3px 7px',
               borderRadius: 4,
-              fontSize: 8,
+              fontSize: 8.5,
               fontWeight: 700,
-              letterSpacing: '0.06em',
+              letterSpacing: '0.05em',
               textTransform: 'uppercase',
               whiteSpace: 'nowrap',
               cursor: 'pointer',
@@ -66,7 +68,7 @@ export function ModuleNav() {
               }
             }}
           >
-            <span className="hidden xl:inline">{mod.label}</span>
+            <span className="hidden xl:inline">{t(mod.key)}</span>
             <span className="xl:hidden">{mod.shortLabel}</span>
           </button>
         );

@@ -1,8 +1,9 @@
 'use client';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { MapPin, Code, Copy, Check, ArrowLeft, BookOpenCheck, ShieldCheck } from 'lucide-react';
 import Link from 'next/link';
 import { formatLat, formatLng } from '@/lib/format';
+import { useI18nStore, useT } from '@/lib/i18n';
 
 /**
  * Tier 3 Upgrade: Open Forensic Scenario Studio (removed hardcoded client passphrase).
@@ -10,6 +11,11 @@ import { formatLat, formatLng } from '@/lib/format';
  * to author v6.0 MissionScenario + PlainScenarioBrief + OSINT Provenance JSON for PR submission.
  */
 export default function OpenScenarioStudio() {
+  const t = useT();
+  const initFromClient = useI18nStore((s) => s.initFromClient);
+  useEffect(() => {
+    initFromClient();
+  }, [initFromClient]);
   const [id, setId] = useState('custom-forensic-case');
   const [plainTitle, setPlainTitle] = useState('Documented Autonomous Strike Reconstruction');
   const [oneLiner, setOneLiner] = useState('Plain-English one-sentence summary of what the AI system misclassified and who was harmed.');
@@ -84,14 +90,14 @@ export default function OpenScenarioStudio() {
             className="px-2.5 py-1.5 rounded-lg border border-white/15 text-slate-300 hover:text-white font-mono text-[10px] font-bold flex items-center gap-1"
           >
             <ArrowLeft className="w-3.5 h-3.5" />
-            SIMULATOR
+            {t('buildBackSim')}
           </Link>
           <div>
             <div className="font-mono text-[9.5px] font-black text-emerald-400 tracking-widest uppercase">
-              OPEN-SOURCE FORENSIC SCENARIO STUDIO // v6.0 SCHEMA
+              {t('buildKicker')}
             </div>
             <h1 className="text-sm sm:text-base font-extrabold text-white">
-              Author Verified Disarmament Case Studies (JSON / Pull Request Ready)
+              {t('buildTitle')}
             </h1>
           </div>
         </div>
@@ -100,7 +106,7 @@ export default function OpenScenarioStudio() {
           className="px-3.5 py-2 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-mono text-[10.5px] font-black flex items-center gap-1.5 cursor-pointer"
         >
           {copied ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
-          {copied ? 'JSON COPIED' : 'COPY v6.0 JSON'}
+          {copied ? t('buildCopiedJson') : t('buildCopyJson')}
         </button>
       </header>
 

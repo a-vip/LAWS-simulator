@@ -4,6 +4,7 @@ import { useSimulationStore } from '@/store/simulation';
 import { offsetLatLng } from '@/lib/tacticalData';
 import { CAPITAL_PRESETS, type CapitalPreset } from '@/lib/engine/capitalPois';
 import { IHLPolicyModal } from '@/components/IHLPolicyModal';
+import { useT } from '@/lib/i18n';
 import {
   MapPin,
   Search,
@@ -259,6 +260,7 @@ function buildLandAnchoredStrikes(
 }
 
 export function LocalDeployModule() {
+  const t = useT();
   const setActiveModule = useSimulationStore((s) => s.setActiveModule);
   const mapContainerRef = useRef<HTMLDivElement>(null);
   const mapRef = useRef<any>(null);
@@ -303,6 +305,34 @@ export function LocalDeployModule() {
   const [showMethod, setShowMethod] = useState(false);
 
   const activeModel = WARFARE_MODELS.find((m) => m.id === modelId) ?? WARFARE_MODELS[0];
+  const getDoctrineText = (m: WarfareModel) => {
+    if (m.id === 'habsora') {
+      return {
+        name: t('docHabsoraName'),
+        shortName: t('docHabsoraShort'),
+        weaponSpec: t('docHabsoraSpec'),
+        badge: t('docHabsoraBadge'),
+        description: t('docHabsoraDesc'),
+      };
+    }
+    if (m.id === 'lavender') {
+      return {
+        name: t('docLavenderName'),
+        shortName: t('docLavenderShort'),
+        weaponSpec: t('docLavenderSpec'),
+        badge: t('docLavenderBadge'),
+        description: t('docLavenderDesc'),
+      };
+    }
+    return {
+      name: t('docSwarmName'),
+      shortName: t('docSwarmShort'),
+      weaponSpec: t('docSwarmSpec'),
+      badge: t('docSwarmBadge'),
+      description: t('docSwarmDesc'),
+    };
+  };
+  const activeDocText = getDoctrineText(activeModel);
 
   const baseStrikes = useMemo(
     () => buildLandAnchoredStrikes(selectedCity, pois, activeModel),
@@ -928,10 +958,10 @@ Explore interactively: https://sim.sovdash.com/?deploy=${selectedCity.id}&doctri
         <div className="min-w-0">
           <div className="text-[9px] font-mono text-terminal-amber font-black tracking-[2.5px] uppercase flex items-center gap-1.5">
             <MapPin className="w-3.5 h-3.5 shrink-0" />
-            DEPLOY HERE · REAL-PHYSICS URBAN IMPACT SIMULATOR
+            {t('deployKicker')}
           </div>
           <div className="text-xs sm:text-sm font-black text-white truncate">
-            Real weapon blast envelopes &amp; AI targeting errors over{' '}
+            {t('deployHeadlinePre')}{' '}
             <span className="text-terminal-amber">{selectedCity.name}</span>
           </div>
         </div>
@@ -942,46 +972,43 @@ Explore interactively: https://sim.sovdash.com/?deploy=${selectedCity.id}&doctri
             className="px-2.5 py-1.5 rounded-lg border border-white/15 bg-white/5 text-slate-200 hover:bg-white/10 text-[9.5px] font-bold flex items-center gap-1 cursor-pointer"
           >
             {linkCopied ? <Check className="w-3 h-3 text-emerald-400" /> : <Link2 className="w-3 h-3" />}
-            <span className="hidden sm:inline">{linkCopied ? 'LINK COPIED' : 'SHARE LINK'}</span>
+            <span className="hidden sm:inline">{linkCopied ? t('linkCopied') : t('deployShareLink')}</span>
           </button>
           <button
             onClick={handleCopyBrief}
             className="px-2.5 py-1.5 rounded-lg border border-sky-400/50 bg-sky-500/15 text-sky-200 hover:bg-sky-500/25 text-[9.5px] font-black flex items-center gap-1 cursor-pointer"
           >
             {copied ? <Check className="w-3 h-3 text-emerald-400" /> : <Share2 className="w-3 h-3" />}
-            {copied ? 'COPIED' : 'COPY BRIEF'}
+            {copied ? t('deployCopied') : t('deployCopyBrief')}
           </button>
           <button
             onClick={() => setShowTreaty(true)}
             className="px-2.5 py-1.5 rounded-lg bg-terminal-red hover:bg-red-600 text-white text-[9.5px] font-black flex items-center gap-1 cursor-pointer"
           >
             <Scale className="w-3 h-3" />
-            TAKE ACTION
+            {t('deployTakeAction')}
           </button>
           <button
             onClick={() => setActiveModule('hub')}
             className="px-2.5 py-1.5 rounded-lg border border-white/15 text-slate-300 hover:text-white text-[9.5px] font-bold cursor-pointer"
           >
-            ← HUB
+            {t('backToHub')}
           </button>
         </div>
       </div>
 
-      {/* Main Split Body — Map sits FIRST on mobile/tablet so users see live city physics immediately */}
       <div className="flex-1 flex flex-col lg:flex-row min-h-0 overflow-y-auto lg:overflow-hidden">
-        {/* Left Control & Forensic Proximity Sidebar */}
-        <aside className="order-2 lg:order-1 w-full lg:w-[356px] shrink-0 border-t lg:border-t-0 lg:border-r border-white/10 bg-[#060b14] p-3 sm:p-3.5 lg:overflow-y-auto space-y-3.5">
-          {/* City Search */}
+        <aside className="order-2 lg:order-1 w-full lg:w-[356px] shrink-0 border-t lg:border-t-0 lg:border-e border-white/10 bg-[#060b14] p-3 sm:p-3.5 lg:overflow-y-auto space-y-3.5">
           <form onSubmit={handleCitySearch} className="space-y-1.5">
             <label className="text-[9.5px] font-mono font-black text-slate-400 uppercase tracking-wider block">
-              SEARCH ANY CITY OR NEIGHBORHOOD
+              {t('deploySearchLabel')}
             </label>
             <div className="flex gap-1.5">
               <input
                 type="text"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="e.g. Sydney, Toronto, Berlin, Seoul..."
+                placeholder={t('deploySearchPlaceholder')}
                 className="flex-1 bg-black/50 border border-white/15 rounded-lg px-2.5 py-1.5 text-xs text-white placeholder:text-slate-500 focus:outline-none focus:border-terminal-amber"
               />
               <button
@@ -990,16 +1017,15 @@ Explore interactively: https://sim.sovdash.com/?deploy=${selectedCity.id}&doctri
                 className="px-3 py-1.5 rounded-lg bg-amber-500/20 border border-terminal-amber text-amber-200 hover:bg-amber-500/30 font-mono text-[10px] font-black cursor-pointer flex items-center gap-1"
               >
                 {searching ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Search className="w-3.5 h-3.5" />}
-                GO
+                {t('deploySearchGo')}
               </button>
             </div>
             {searchError && <div className="text-[11px] text-terminal-red">{searchError}</div>}
           </form>
 
-          {/* Diplomatic / Major City Presets */}
           <div className="space-y-1.5">
             <div className="text-[9px] font-mono text-slate-400 uppercase tracking-widest">
-              VERIFIED DIPLOMATIC &amp; CAPITAL CITIES (12)
+              {t('deployPresetsLabel')}
             </div>
             <div className="grid grid-cols-2 gap-1">
               {PRESET_CITIES.map((city) => (
@@ -1007,7 +1033,7 @@ Explore interactively: https://sim.sovdash.com/?deploy=${selectedCity.id}&doctri
                   key={city.id}
                   onClick={() => setSelectedCity(city)}
                   className={clsx(
-                    'text-left px-2 py-1.5 rounded-lg border text-[11px] font-semibold transition-colors truncate cursor-pointer',
+                    'text-start px-2 py-1.5 rounded-lg border text-[11px] font-semibold transition-colors truncate cursor-pointer',
                     selectedCity.id === city.id
                       ? 'border-terminal-amber bg-amber-500/15 text-amber-200'
                       : 'border-white/10 bg-white/[0.03] text-slate-300 hover:text-white hover:bg-white/[0.06]'
@@ -1019,99 +1045,97 @@ Explore interactively: https://sim.sovdash.com/?deploy=${selectedCity.id}&doctri
             </div>
           </div>
 
-          {/* Warfare Doctrine & Munition Physics Selector */}
           <div className="space-y-1.5 border-t border-white/10 pt-3">
             <div className="flex items-center justify-between">
               <span className="text-[9.5px] font-mono font-black text-slate-300 uppercase tracking-wider flex items-center gap-1">
                 <Cpu className="w-3.5 h-3.5 text-terminal-red" />
-                AI DOCTRINE &amp; MUNITION PHYSICS
+                {t('deployDoctrineLabel')}
               </span>
               <button
                 onClick={() => runSweep(activeModel.strikeCount)}
                 disabled={isSweeping}
                 className="px-2 py-0.5 rounded bg-white/5 hover:bg-white/10 border border-white/15 font-mono text-[9px] font-bold text-sky-300 flex items-center gap-1 cursor-pointer"
-                title="Replay sequential AI targeting sweep"
               >
                 {isSweeping ? <Loader2 className="w-2.5 h-2.5 animate-spin" /> : <Play className="w-2.5 h-2.5" />}
-                {isSweeping ? 'SCANNING' : 'REPLAY SWEEP'}
+                {isSweeping ? t('deployScanning') : t('deployReplaySweep')}
               </button>
             </div>
 
             <div className="space-y-1.5">
-              {WARFARE_MODELS.map((m) => (
-                <button
-                  key={m.id}
-                  onClick={() => setModelId(m.id)}
-                  className={clsx(
-                    'w-full text-left p-2.5 rounded-xl border transition-all space-y-1 cursor-pointer',
-                    modelId === m.id
-                      ? 'bg-black/65 shadow-lg'
-                      : 'border-white/10 bg-white/[0.02] opacity-80 hover:opacity-100'
-                  )}
-                  style={{ borderColor: modelId === m.id ? m.accent : undefined }}
-                >
-                  <div className="flex items-center justify-between gap-1.5">
-                    <span className="text-xs font-bold text-white">{m.name}</span>
-                  </div>
-                  <div className="flex flex-wrap items-center gap-1.5 font-mono">
-                    <span
-                      className="text-[8.5px] font-black px-1.5 py-0.5 rounded"
-                      style={{ color: m.accent, background: m.accent + '22' }}
-                    >
-                      {m.badge}
-                    </span>
-                    <span className="text-[9px] text-slate-400">{m.weaponSpec}</span>
-                  </div>
-                  {modelId === m.id && (
-                    <p className="text-[11.5px] text-slate-300 leading-snug pt-0.5">{m.description}</p>
-                  )}
-                </button>
-              ))}
+              {WARFARE_MODELS.map((m) => {
+                const dm = getDoctrineText(m);
+                return (
+                  <button
+                    key={m.id}
+                    onClick={() => setModelId(m.id)}
+                    className={clsx(
+                      'w-full text-start p-2.5 rounded-xl border transition-all space-y-1 cursor-pointer',
+                      modelId === m.id
+                        ? 'bg-black/65 shadow-lg'
+                        : 'border-white/10 bg-white/[0.02] opacity-80 hover:opacity-100'
+                    )}
+                    style={{ borderColor: modelId === m.id ? m.accent : undefined }}
+                  >
+                    <div className="flex items-center justify-between gap-1.5">
+                      <span className="text-xs font-bold text-white">{dm.name}</span>
+                    </div>
+                    <div className="flex flex-wrap items-center gap-1.5 font-mono">
+                      <span
+                        className="text-[8.5px] font-black px-1.5 py-0.5 rounded"
+                        style={{ color: m.accent, background: m.accent + '22' }}
+                      >
+                        {dm.badge}
+                      </span>
+                      <span className="text-[9px] text-slate-400">{dm.weaponSpec}</span>
+                    </div>
+                    {modelId === m.id && (
+                      <p className="text-[11.5px] text-slate-300 leading-snug pt-0.5">{dm.description}</p>
+                    )}
+                  </button>
+                );
+              })}
             </div>
           </div>
 
-          {/* Real Named Local Schools & Hospitals Proximity Report (The Visceral Gut-Punch!) */}
           <div className="bg-black/45 border border-red-500/40 rounded-xl p-3 space-y-2.5">
             <div className="flex items-center justify-between gap-2">
               <span className="text-[9.5px] font-mono font-black text-red-400 tracking-wider uppercase flex items-center gap-1">
                 <AlertTriangle className="w-3.5 h-3.5" />
-                REAL LOCAL SITES IN BLAST ZONES
+                {t('deploySitesTitle')}
               </span>
               {loadingPois && <Loader2 className="w-3.5 h-3.5 text-terminal-amber animate-spin" />}
             </div>
 
-            {/* 3 KPI Summary Pills */}
             <div className="grid grid-cols-3 gap-1.5 text-center font-mono">
               <div className="bg-white/[0.03] border border-white/10 rounded-lg p-2">
                 <School className="w-3.5 h-3.5 text-amber-400 mx-auto" />
                 <div className="text-base font-black text-amber-300 mt-0.5">{schoolsInBlast}</div>
-                <div className="text-[8px] text-slate-400">SCHOOLS HIT</div>
+                <div className="text-[8px] text-slate-400">{t('deploySchoolsHit')}</div>
               </div>
               <div className="bg-white/[0.03] border border-white/10 rounded-lg p-2">
                 <Hospital className="w-3.5 h-3.5 text-red-400 mx-auto" />
                 <div className="text-base font-black text-red-400 mt-0.5">{hospitalsInBlast}</div>
-                <div className="text-[8px] text-slate-400">MEDICAL HIT</div>
+                <div className="text-[8px] text-slate-400">{t('deployMedicalHit')}</div>
               </div>
               <div className="bg-white/[0.03] border border-white/10 rounded-lg p-2">
                 <Building2 className="w-3.5 h-3.5 text-sky-400 mx-auto" />
                 <div className="text-base font-black text-white mt-0.5">
                   ~{(estResidentsExposed / 1000).toFixed(1)}k
                 </div>
-                <div className="text-[8px] text-slate-400">IN FRAG ZONE</div>
+                <div className="text-[8px] text-slate-400">{t('deployInFrag')}</div>
               </div>
             </div>
 
-            {/* Named School/Hospital Measured Distance Rows — Tap any to fly straight to it! */}
-            <div className="space-y-1 max-h-52 overflow-y-auto pr-0.5">
+            <div className="space-y-1 max-h-52 overflow-y-auto pe-0.5">
               {poiProximity.map((item) => {
                 const badge =
                   item.severity === 'collapse'
-                    ? { text: 'COLLAPSE CORE', cls: 'bg-red-500/25 border-red-400 text-red-200' }
+                    ? { text: t('deployCollapseCore'), cls: 'bg-red-500/25 border-red-400 text-red-200' }
                     : item.severity === 'frag'
-                    ? { text: 'LETHAL FRAG', cls: 'bg-orange-500/20 border-orange-400/60 text-orange-200' }
+                    ? { text: t('deployLethalFrag'), cls: 'bg-orange-500/20 border-orange-400/60 text-orange-200' }
                     : item.severity === 'shatter'
-                    ? { text: 'BLAST INJURY', cls: 'bg-amber-500/15 border-amber-400/50 text-amber-200' }
-                    : { text: 'OUTSIDE', cls: 'bg-white/5 border-white/10 text-slate-400' };
+                    ? { text: t('deployBlastInjury'), cls: 'bg-amber-500/15 border-amber-400/50 text-amber-200' }
+                    : { text: t('deployOutside'), cls: 'bg-white/5 border-white/10 text-slate-400' };
 
                 return (
                   <button
@@ -1119,7 +1143,7 @@ Explore interactively: https://sim.sovdash.com/?deploy=${selectedCity.id}&doctri
                     type="button"
                     onClick={() => handleFocusPoi(item)}
                     className={clsx(
-                      'w-full text-left px-2.5 py-1.5 rounded-lg border transition-colors flex items-center justify-between gap-2 cursor-pointer',
+                      'w-full text-start px-2.5 py-1.5 rounded-lg border transition-colors flex items-center justify-between gap-2 cursor-pointer',
                       focusedPoiId === item.poi.id
                         ? 'bg-sky-500/15 border-sky-400/60'
                         : 'bg-white/[0.02] border-white/10 hover:bg-white/[0.06]'
@@ -1141,8 +1165,8 @@ Explore interactively: https://sim.sovdash.com/?deploy=${selectedCity.id}&doctri
                         <span className="truncate">{item.poi.name}</span>
                       </div>
                       <div className="text-[10px] font-mono text-slate-400">
-                        {item.distanceM}m from {item.nearest?.code ?? 'Ground Zero'}
-                        {item.nearest?.isFalsePositive ? ' · FALSE POSITIVE' : ''}
+                        {item.distanceM}m {t('deployFrom')} {item.nearest?.code ?? 'Ground Zero'}
+                        {item.nearest?.isFalsePositive ? ` · ${t('deployFalsePosTag')}` : ''}
                       </div>
                     </div>
                     <span
@@ -1158,7 +1182,6 @@ Explore interactively: https://sim.sovdash.com/?deploy=${selectedCity.id}&doctri
               })}
             </div>
 
-            {/* Honest Methodology Toggle */}
             <div className="pt-1.5 border-t border-white/10">
               <button
                 type="button"
@@ -1166,77 +1189,74 @@ Explore interactively: https://sim.sovdash.com/?deploy=${selectedCity.id}&doctri
                 className="text-[10px] font-mono text-sky-400 hover:text-sky-300 flex items-center gap-1 cursor-pointer"
               >
                 <Info className="w-3 h-3" />
-                {showMethod ? 'Hide physics methodology' : 'How these blast zones are calculated'}
+                {showMethod ? t('deployHideMethod') : t('deployShowMethod')}
               </button>
               {showMethod && (
                 <p className="text-[11px] text-slate-400 leading-snug mt-1.5">
-                  Strikes are anchored strictly to verified urban land blocks ({poiSource === 'verified_osm' ? 'verified OpenStreetMap diplomatic capital data' : poiSource === 'osm' ? 'live OpenStreetMap Overpass POIs' : 'urban block model'}) — never scattered blindly over water. Concentric rings render published UNMAS / ICRC EWIPA radii ({activeModel.coreCollapseM}m collapse core · {activeModel.lethalFragM}m lethal fragmentation · {activeModel.blastShatterM}m blast shatter). Source: {activeModel.source}.
+                  {activeModel.coreCollapseM}m · {activeModel.lethalFragM}m · {activeModel.blastShatterM}m (UNMAS / ICRC EWIPA). {t('sourceLabel')} {activeModel.source}.
                 </p>
               )}
             </div>
           </div>
         </aside>
 
-        {/* Right Live 3D Satellite Blast Physics Canvas */}
         <main className="order-1 lg:order-2 relative h-[350px] sm:h-[420px] lg:h-full lg:flex-1 shrink-0 lg:shrink bg-black">
           <div ref={mapContainerRef} className="w-full h-full" />
 
-          {/* Top-Left Sleek Blast Physics Legend (ultra-compact on mobile!) */}
-          <div className="absolute top-2.5 left-2.5 sm:top-3 sm:left-3 z-10 bg-[#060b14]/90 border border-white/15 rounded-xl p-2 sm:p-3 space-y-1 sm:space-y-1.5 backdrop-blur-md max-w-[235px] sm:max-w-xs shadow-2xl">
+          <div className="absolute top-2.5 start-2.5 sm:top-3 sm:start-3 z-10 bg-[#060b14]/90 border border-white/15 rounded-xl p-2 sm:p-3 space-y-1 sm:space-y-1.5 backdrop-blur-md max-w-[235px] sm:max-w-xs shadow-2xl">
             <div className="font-mono text-[9px] sm:text-[10px] font-black text-amber-300 uppercase tracking-wider flex items-center gap-1.5">
               <Crosshair className="w-3 h-3 sm:w-3.5 sm:h-3.5 shrink-0" />
               <span className="truncate">
-                {selectedCity.name} · {activeModel.shortName}
+                {selectedCity.name} · {activeDocText.shortName}
               </span>
             </div>
 
             <div className="grid grid-cols-3 gap-1 font-mono text-[8px] sm:text-[8.5px]">
               <div className="rounded bg-red-950/60 border border-red-500/50 px-1 py-0.5 sm:px-1.5 sm:py-1 text-center">
                 <div className="font-black text-red-300">{activeModel.coreCollapseM}m</div>
-                <div className="text-slate-400">CORE</div>
+                <div className="text-slate-400">{t('deployCoreLabel')}</div>
               </div>
               <div className="rounded bg-orange-950/50 border border-orange-500/40 px-1 py-0.5 sm:px-1.5 sm:py-1 text-center">
                 <div className="font-black text-orange-300">{activeModel.lethalFragM}m</div>
-                <div className="text-slate-400">FRAG</div>
+                <div className="text-slate-400">{t('deployFragLabel')}</div>
               </div>
               <div className="rounded bg-amber-950/40 border border-amber-500/40 px-1 py-0.5 sm:px-1.5 sm:py-1 text-center">
                 <div className="font-black text-amber-300">{activeModel.blastShatterM}m</div>
-                <div className="text-slate-400">BLAST</div>
+                <div className="text-slate-400">{t('deployBlastLabel')}</div>
               </div>
             </div>
 
             <div className="hidden sm:flex flex-wrap gap-x-2.5 gap-y-1 pt-1 border-t border-white/10 text-[9.5px] text-slate-300">
               <span className="flex items-center gap-1">
-                <span className="w-2 h-2 rounded-full bg-amber-400" /> Schools
+                <span className="w-2 h-2 rounded-full bg-amber-400" /> {t('deployLegendSchools')}
               </span>
               <span className="flex items-center gap-1">
-                <span className="w-2 h-2 rounded-full bg-red-500" /> Hospitals
+                <span className="w-2 h-2 rounded-full bg-red-500" /> {t('deployLegendHospitals')}
               </span>
               <span className="flex items-center gap-1">
-                <span className="w-2 h-2 rounded-full bg-emerald-400" /> Worship
+                <span className="w-2 h-2 rounded-full bg-emerald-400" /> {t('deployLegendWorship')}
               </span>
               <span className="flex items-center gap-1 text-amber-200 font-semibold">
-                <span className="w-2 h-2 rounded-full bg-yellow-300 ring-1 ring-white" /> False Positive
+                <span className="w-2 h-2 rounded-full bg-yellow-300 ring-1 ring-white" /> {t('deployLegendFP')}
               </span>
             </div>
           </div>
 
-          {/* Bottom Interactive Street-Click Prompt / Clear Pin Chip */}
-          <div className="absolute bottom-3 left-3 right-3 z-10 flex items-center justify-between gap-2 pointer-events-none">
+          <div className="absolute bottom-3 start-3 end-3 z-10 flex items-center justify-between gap-2 pointer-events-none">
             <div className="pointer-events-auto inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#060b14]/90 border border-white/20 backdrop-blur-md text-[10.5px] text-slate-100 shadow-lg">
               <MousePointerClick className="w-3.5 h-3.5 text-amber-400 shrink-0" />
               <span>
                 {customStrike
-                  ? `Custom blast pin placed (${activeModel.weaponSpec})`
-                  : 'Click any street or building to drop a real-physics blast envelope'}
+                  ? `${t('deployCustomPinPlaced')} (${activeDocText.weaponSpec})`
+                  : t('deployClickPrompt')}
               </span>
               {customStrike && (
                 <button
                   onClick={() => setCustomStrike(null)}
-                  className="ml-1 px-1.5 py-0.5 rounded bg-white/10 hover:bg-white/20 font-mono text-[9px] text-amber-300 font-bold flex items-center gap-0.5 cursor-pointer"
+                  className="ms-1 px-1.5 py-0.5 rounded bg-white/10 hover:bg-white/20 font-mono text-[9px] text-amber-300 font-bold flex items-center gap-0.5 cursor-pointer"
                 >
                   <RotateCcw className="w-2.5 h-2.5" />
-                  CLEAR
+                  {t('deployClearPin')}
                 </button>
               )}
             </div>

@@ -923,3 +923,15 @@ gmp-map-3d-marker {
 }
 .animate-pulse-red { animation: pulseRed 1.2s ease-in-out infinite; }
 
+/* RTL Arabic Typography: prevent letter-spacing from breaking Arabic cursive joining */
+html[dir='rtl'] {
+  font-family: 'Noto Sans Arabic', 'Inter', 'Segoe UI', Tahoma, sans-serif;
+}
+html[dir='rtl'] * {
+  letter-spacing: 0 !important;
+}
+html[dir='rtl'] .font-mono {
+  font-family: 'Noto Sans Arabic', 'Segoe UI', Tahoma, 'JetBrains Mono', sans-serif !important;
+}
+
+

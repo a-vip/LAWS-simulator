@@ -2,6 +2,7 @@
 import { useCallback, useRef, useState } from 'react';
 import { ModuleCanvas, drawHUDText, drawPersonIcon } from './ModuleCanvas';
 import { ExternalLink, Shield, AlertTriangle, BookOpen, ChevronDown, ChevronUp } from 'lucide-react';
+import { useT } from '@/lib/i18n';
 
 // ─────────────────────────────────────────────────────────────────────────────
 // GOSPEL / HABSORA — VERIFIED DATA
@@ -40,6 +41,7 @@ interface DataFlow { x: number; y: number; vy: number; }
 const TYPES: BuildType[] = ['RESIDENTIAL', 'COMMERCIAL', 'MIXED-USE'];
 
 export function HabsoraModule() {
+  const t = useT();
   // ── Refs shared between draw loop and React (no re-renders from draw) ──
   const containerRef  = useRef<HTMLDivElement>(null);
   const buildingsRef  = useRef<Building[]>([]);
@@ -510,10 +512,10 @@ export function HabsoraModule() {
       {/* ── MOBILE & TABLET RESPONSIVE VIEW (< lg) ───────────────────────── */}
       <div className="lg:hidden p-4 font-mono space-y-4 text-slate-200">
         <div className="border-b border-white/10 pb-3">
-          <div className="text-[10px] font-black tracking-widest text-terminal-red">MODULE 3 // HABSORA (&ldquo;THE GOSPEL&rdquo;)</div>
-          <h2 className="text-sm font-black text-white mt-0.5">AI STRUCTURAL TARGETING ENGINE</h2>
+          <div className="text-[10px] font-black tracking-widest text-terminal-red">{t('m3Tag')}</div>
+          <h2 className="text-sm font-black text-white mt-0.5">{t('m3Title')}</h2>
           <p className="text-[11px] text-slate-400 mt-0.5">
-            Tap any residential block below to inspect estimated civilian occupants and algorithmic collateral caps.
+            {t('m3Sub')}
           </p>
         </div>
 
@@ -583,9 +585,9 @@ export function HabsoraModule() {
       {/* Canvas */}
       <div className="absolute inset-0">
         <ModuleCanvas
-          title="HABSORA / THE GOSPEL — STRUCTURAL TARGETING ENGINE"
-          subtitle="Personnel profiles → physical structure assignment → collateral damage estimation"
-          moduleId="MODULE 3 // HABSORA"
+          title={t('m3Title')}
+          subtitle={t('m3Sub')}
+          moduleId={t('m3Tag')}
           draw={draw}
         />
       </div>

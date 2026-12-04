@@ -12,6 +12,13 @@ import {
   type TreatyStatus,
   type UnRegion,
 } from '@/lib/engine/treatyData';
+import { useT, useLocale, getLocalizedCountryName, type UiKey } from '@/lib/i18n';
+import {
+  getLocalizedRegion,
+  getLocalizedPolicyNote,
+  generateLocalizedAdvocacyLetter,
+} from '@/lib/i18n/treaty';
+import { FlagIcon } from '@/components/FlagIcon';
 import {
   X,
   ExternalLink,
@@ -32,33 +39,29 @@ import clsx from 'clsx';
 
 const POSITION_META: Record<
   LawsPosition,
-  { label: string; shortLabel: string; sectionTitle: string; badgeCls: string; dotColor: string }
+  { shortKey: UiKey; sectionKey: UiKey; badgeCls: string; dotColor: string }
 > = {
   AGAINST: {
-    label: 'Oppose Binding Treaty',
-    shortLabel: 'OPPOSE',
-    sectionTitle: 'OPPOSE / BLOCK LEGALLY BINDING TREATY',
+    shortKey: 'treatyStanceOppose',
+    sectionKey: 'treatySecOppose',
     badgeCls: 'text-red-300 bg-red-500/15 border-red-500/40',
     dotColor: '#ff1a2e',
   },
   NEUTRAL: {
-    label: 'Voluntary Norms Only',
-    shortLabel: 'NEUTRAL',
-    sectionTitle: 'NEUTRAL — VOLUNTARY POLITICAL DECLARATIONS ONLY',
+    shortKey: 'treatyStanceNeutral',
+    sectionKey: 'treatySecNeutral',
     badgeCls: 'text-amber-300 bg-amber-500/15 border-amber-500/40',
     dotColor: '#f59e0b',
   },
   MIXED: {
-    label: 'Mixed / Conditional',
-    shortLabel: 'MIXED',
-    sectionTitle: 'MIXED / CONDITIONAL OR ABSTAINING POSITIONS',
+    shortKey: 'treatyStanceMixed',
+    sectionKey: 'treatySecMixed',
     badgeCls: 'text-purple-300 bg-purple-500/15 border-purple-500/40',
     dotColor: '#a855f7',
   },
   PRO: {
-    label: 'Support Binding Treaty',
-    shortLabel: 'PRO-TREATY',
-    sectionTitle: 'SUPPORTERS & CHAMPIONS OF A LEGALLY BINDING TREATY',
+    shortKey: 'treatyStancePro',
+    sectionKey: 'treatySecPro',
     badgeCls: 'text-emerald-300 bg-emerald-500/15 border-emerald-500/40',
     dotColor: '#10b981',
   },
@@ -74,29 +77,30 @@ const UN_REGIONS: UnRegion[] = [
   'Western Europe & Others',
 ];
 
-function TreatyMark({ status, label }: { status: TreatyStatus; label?: string }) {
+function TreatyMark({ status }: { status: TreatyStatus }) {
   if (status === 'party') {
     return (
-      <span className="inline-flex items-center gap-1 text-emerald-400 font-bold" title="High Contracting Party / State Party">
-        ✓{label ? <span className="text-[10px] font-normal text-emerald-200">{label}</span> : null}
+      <span className="inline-flex items-center text-emerald-400 font-bold" title="Party">
+        ✓
       </span>
     );
   }
   if (status === 'signatory') {
     return (
-      <span className="inline-flex items-center gap-1 text-amber-400 font-bold" title="Signatory (not yet ratified)">
-        ◎{label ? <span className="text-[10px] font-normal text-amber-200">{label}</span> : null}
+      <span className="inline-flex items-center text-amber-400 font-bold" title="Signatory">
+        ◎
       </span>
     );
   }
   return (
-    <span className="inline-flex items-center gap-1 text-slate-600" title="Non-Party">
-      —{label ? <span className="text-[10px] text-slate-500">{label}</span> : null}
+    <span className="inline-flex items-center text-slate-600" title="Non-Party">
+      —
     </span>
   );
 }
 
 function VoteBadge({ vote }: { vote: CountryTreatyRecord['unga79Vote'] }) {
+  const t = useT();
   const cls =
     vote === 'YES'
       ? 'text-emerald-300 bg-emerald-500/15 border-emerald-500/35'
@@ -105,9 +109,17 @@ function VoteBadge({ vote }: { vote: CountryTreatyRecord['unga79Vote'] }) {
       : vote === 'ABSTAIN'
       ? 'text-amber-300 bg-amber-500/15 border-amber-500/40'
       : 'text-slate-400 bg-slate-500/15 border-slate-500/35';
+  const label =
+    vote === 'YES'
+      ? t('treatyVoteYes')
+      : vote === 'NO'
+      ? t('treatyVoteNo')
+      : vote === 'ABSTAIN'
+      ? t('treatyVoteAbstain')
+      : t('treatyVoteAbsent');
   return (
     <span className={clsx('inline-block font-mono text-[9.5px] font-black px-1.5 py-0.5 rounded border', cls)}>
-      {vote}
+      {label}
     </span>
   );
 }
@@ -125,6 +137,8 @@ export function IHLPolicyModal({
   contextApplicableLaw,
   contextAdvocacyAsk,
 }: IHLPolicyModalProps) {
+  const t = useT();
+  const locale = useLocale();
   const [expandedCode, setExpandedCode] = useState<string | null>('US');
   const [stanceFilter, setStanceFilter] = useState<LawsPosition | 'ALL'>('ALL');
   const [regionFilter, setRegionFilter] = useState<UnRegion | 'ALL'>('ALL');
@@ -141,20 +155,16 @@ export function IHLPolicyModal({
 
   const daysRemaining = useMemo(() => getDaysTo2028Deadline(), []);
 
-  // Precomputed counts across all 193 UN Member States
   const counts = useMemo(() => {
     const byPos: Record<LawsPosition, number> = { AGAINST: 0, NEUTRAL: 0, MIXED: 0, PRO: 0 };
     let ccwParties = 0;
-    let iccParties = 0;
     for (const c of TREATY_COUNTRIES) {
       byPos[c.position]++;
       if (c.ccw === 'party') ccwParties++;
-      if (c.icc === 'party') iccParties++;
     }
-    return { total: TREATY_COUNTRIES.length, byPos, ccwParties, iccParties };
+    return { total: TREATY_COUNTRIES.length, byPos, ccwParties };
   }, []);
 
-  // Sort the 193 interactive vote seats cleanly: YES (PRO -> NEUTRAL -> MIXED), then ABSTAIN, then NO
   const seatOrderedCountries = useMemo(() => {
     const score = (c: CountryTreatyRecord) => {
       if (c.unga2026Vote === 'NO') return 400;
@@ -183,14 +193,18 @@ export function IHLPolicyModal({
         return false;
       }
       if (!q) return true;
+      const localName = getLocalizedCountryName(c.code, c.name, locale).toLowerCase();
+      const localReg = getLocalizedRegion(c.region, locale).toLowerCase();
       return (
         c.name.toLowerCase().includes(q) ||
+        localName.includes(q) ||
         c.code.toLowerCase().includes(q) ||
         c.region.toLowerCase().includes(q) ||
+        localReg.includes(q) ||
         c.pledge.toLowerCase().includes(q)
       );
     });
-  }, [stanceFilter, regionFilter, quickFilter, search]);
+  }, [stanceFilter, regionFilter, quickFilter, search, locale]);
 
   const displayGroups = useMemo(() => {
     const groups = stanceFilter === 'ALL' ? GROUP_ORDER : [stanceFilter];
@@ -203,7 +217,14 @@ export function IHLPolicyModal({
   }, [stanceFilter, filteredCountries]);
 
   const handleCopyLetter = (c: CountryTreatyRecord) => {
-    const text = generateAdvocacyLetter(c, contextScenarioTitle, contextApplicableLaw, contextAdvocacyAsk);
+    const text = generateLocalizedAdvocacyLetter(
+      c,
+      locale,
+      generateAdvocacyLetter,
+      contextScenarioTitle,
+      contextApplicableLaw,
+      contextAdvocacyAsk
+    );
     navigator.clipboard?.writeText(text).then(() => {
       setCopiedCode(c.code);
       setTimeout(() => setCopiedCode(null), 2500);
@@ -214,19 +235,22 @@ export function IHLPolicyModal({
     setStanceFilter('ALL');
     setRegionFilter('ALL');
     setQuickFilter('all');
-    setSearch(c.name);
+    setSearch(getLocalizedCountryName(c.code, c.name, locale));
     setExpandedCode(c.code);
   };
 
   const renderExpandedDossier = (c: CountryTreatyRecord) => {
-    const letterPreview = generateAdvocacyLetter(
+    const localName = getLocalizedCountryName(c.code, c.name, locale);
+    const letterPreview = generateLocalizedAdvocacyLetter(
       c,
+      locale,
+      generateAdvocacyLetter,
       contextScenarioTitle,
       contextApplicableLaw,
       contextAdvocacyAsk
     );
     const mailtoHref = `mailto:?subject=${encodeURIComponent(
-      `Urgent: Support a Legally Binding UN Treaty on Autonomous Weapons (${c.name})`
+      `${t('treatyTitle')} — ${localName}`
     )}&body=${encodeURIComponent(letterPreview)}`;
 
     return (
@@ -234,10 +258,11 @@ export function IHLPolicyModal({
         <div className="grid grid-cols-1 md:grid-cols-12 gap-3.5">
           {/* Left: Verified Multilateral Assessment + Treaty Ratifications */}
           <div className="md:col-span-5 space-y-3">
-            <div className="space-y-1">
-              <div className="flex flex-wrap items-center gap-1.5">
+            <div className="space-y-1.5">
+              <div className="flex flex-wrap items-center gap-2">
+                <FlagIcon code={c.code} alt={localName} size="md" />
                 <span className="font-mono text-[9.5px] font-black tracking-wider text-sky-400 uppercase">
-                  VERIFIED POLICY POSITION
+                  {t('treatyVerifiedPos')}
                 </span>
                 {c.pledge && (
                   <span className="px-2 py-0.5 rounded-full bg-white/5 border border-white/15 font-mono text-[9px] text-slate-300">
@@ -245,45 +270,46 @@ export function IHLPolicyModal({
                   </span>
                 )}
               </div>
-              <p className="text-xs sm:text-[13px] text-slate-200 leading-relaxed">{c.positionNote}</p>
+              <p className="text-xs sm:text-[13px] text-slate-200 leading-relaxed">
+                {getLocalizedPolicyNote(c, locale)}
+              </p>
             </div>
 
-            {/* Detailed Ratification Grid */}
             <div className="rounded-lg bg-black/40 border border-white/10 p-2.5 space-y-1.5">
               <div className="font-mono text-[9px] font-bold text-slate-400 uppercase tracking-wider">
-                INTERNATIONAL HUMANITARIAN LAW &amp; DISARMAMENT STATUS
+                {t('treatyIhlMatrixTitle')}
               </div>
               <div className="grid grid-cols-2 gap-x-3 gap-y-1 text-[11px] font-mono">
                 <div className="flex justify-between">
-                  <span className="text-slate-400">1949 Geneva Conv.</span>
+                  <span className="text-slate-400">{t('treatyGcLabel')}</span>
                   <TreatyMark status={c.gc} />
                 </div>
                 <div className="flex justify-between">
-                  <span className="text-slate-400">CCW (1980)</span>
+                  <span className="text-slate-400">{t('treatyCcwLabel')}</span>
                   <TreatyMark status={c.ccw} />
                 </div>
                 <div className="flex justify-between">
-                  <span className="text-slate-400">CCW Prot. II (Mines)</span>
+                  <span className="text-slate-400">{t('treatyCcw2Label')}</span>
                   <TreatyMark status={c.ccw2} />
                 </div>
                 <div className="flex justify-between">
-                  <span className="text-slate-400">CCW Prot. IV (Lasers)</span>
+                  <span className="text-slate-400">{t('treatyCcw4Label')}</span>
                   <TreatyMark status={c.ccw4} />
                 </div>
                 <div className="flex justify-between">
-                  <span className="text-slate-400">CCW Prot. V (ERW)</span>
+                  <span className="text-slate-400">{t('treatyCcw5Label')}</span>
                   <TreatyMark status={c.ccw5} />
                 </div>
                 <div className="flex justify-between">
-                  <span className="text-slate-400">ICC Rome Statute</span>
+                  <span className="text-slate-400">{t('treatyIccLabel')}</span>
                   <TreatyMark status={c.icc} />
                 </div>
               </div>
               <div className="pt-1.5 border-t border-white/10 flex flex-wrap items-center justify-between gap-2 text-[10px] font-mono">
                 <span className="text-slate-400">
-                  US Military AI Decl.:{' '}
+                  {t('treatyUsDeclLabel')}{' '}
                   <strong className={c.usPolDecl ? 'text-amber-300' : 'text-slate-500'}>
-                    {c.usPolDecl ? 'Endorsed (Voluntary)' : 'Not Endorsed'}
+                    {c.usPolDecl ? t('treatyEndorsed') : t('treatyNotEndorsed')}
                   </strong>
                 </span>
                 <a
@@ -292,7 +318,7 @@ export function IHLPolicyModal({
                   rel="noopener noreferrer"
                   className="text-sky-400 hover:text-sky-300 font-bold inline-flex items-center gap-1"
                 >
-                  PRIMARY RECORD <ExternalLink className="w-3 h-3" />
+                  {t('treatyPrimaryRecord')} <ExternalLink className="w-3 h-3" />
                 </a>
               </div>
             </div>
@@ -303,10 +329,10 @@ export function IHLPolicyModal({
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="font-mono text-[9.5px] font-black text-amber-300 uppercase flex items-center gap-1.5">
                 <FileText className="w-3.5 h-3.5" />
-                TAILORED ADVOCACY LETTER — {c.name.toUpperCase()}
+                {t('treatyTailoredLetter')} — {localName}
               </div>
               <span className="text-[10px] text-slate-400 truncate max-w-[260px]">
-                Addressed to: {c.ministryTitle}
+                {t('treatyAddressedTo')} {c.ministryTitle}
               </span>
             </div>
 
@@ -322,12 +348,12 @@ export function IHLPolicyModal({
                 {copiedCode === c.code ? (
                   <>
                     <Check className="w-3.5 h-3.5 text-emerald-400" />
-                    LETTER COPIED
+                    {t('treatyLetterCopied')}
                   </>
                 ) : (
                   <>
                     <Copy className="w-3.5 h-3.5" />
-                    COPY LETTER
+                    {t('treatyCopyLetter')}
                   </>
                 )}
               </button>
@@ -336,7 +362,7 @@ export function IHLPolicyModal({
                 className="flex-1 min-w-[140px] py-2 px-3 rounded-lg bg-terminal-red hover:bg-red-600 text-white text-[10px] font-black flex items-center justify-center gap-1.5 transition-colors"
               >
                 <Mail className="w-3.5 h-3.5" />
-                OPEN IN EMAIL
+                {t('treatyOpenEmail')}
               </a>
             </div>
           </div>
@@ -354,22 +380,22 @@ export function IHLPolicyModal({
         onClick={(e) => e.stopPropagation()}
         className="w-full max-w-5xl h-[min(860px,calc(100dvh-16px))] sm:h-[min(860px,calc(100dvh-32px))] bg-[#060b14] border border-white/15 rounded-2xl shadow-2xl flex flex-col overflow-hidden"
       >
-        {/* ── HEADER ────────────────────────────────────────────────────── */}
+        {/* ── HEADER ── */}
         <div className="shrink-0 px-4 sm:px-5 py-3.5 border-b border-white/10 bg-gradient-to-r from-[#0a1426] via-[#070d18] to-[#12080d] flex flex-wrap items-center justify-between gap-2.5">
           <div className="flex items-start sm:items-center gap-2.5 min-w-0">
-            <div className="w-8 h-8 rounded-lg bg-red-500/15 border border-red-500/40 flex items-center justify-center shrink-0 mt-0.5 sm:mt-0">
-              <Globe2 className="w-4 h-4 text-terminal-red" />
+            <div className="w-8 h-8 rounded-lg bg-sky-500/15 border border-sky-400/40 flex items-center justify-center shrink-0 mt-0.5 sm:mt-0">
+              <FlagIcon code="un" alt="UN" size="md" />
             </div>
             <div className="min-w-0">
               <div className="flex flex-wrap items-center gap-2">
                 <h2 className="text-sm sm:text-base font-black text-white tracking-tight">
-                  UN Autonomous Weapons Treaty Tracker
+                  {t('treatyTitle')}
                 </h2>
                 <span className="px-2 py-0.5 rounded-full bg-emerald-500/15 border border-emerald-500/35 font-mono text-[9.5px] font-bold text-emerald-300">
-                  ALL {counts.total} UN MEMBER STATES
+                  {t('treatyAll193Badge')}
                 </span>
               </div>
-              <p className="text-[11px] text-slate-400 mt-0.5 truncate">
+              <p dir="ltr" className="text-[11px] text-slate-400 mt-0.5 truncate">
                 UNGA {UN_VOTE_BENCHMARKS.unga79.symbol} (166–3–15) · Oct 2026 {UN_VOTE_BENCHMARKS.unga2026.symbol} (163–5–9) · UNODA CCW ({UN_VOTE_BENCHMARKS.ccwPartiesTotal}) · ICC ({UN_VOTE_BENCHMARKS.iccPartiesTotal})
               </p>
             </div>
@@ -378,7 +404,7 @@ export function IHLPolicyModal({
           <div className="flex items-center gap-2 shrink-0">
             <span className="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-amber-500/15 border border-amber-500/40 font-mono text-[10px] font-black text-amber-300">
               <Clock className="w-3.5 h-3.5" />
-              {daysRemaining} DAYS TO 2028
+              {daysRemaining} {t('treatyDaysTo2028')}
             </span>
             <button
               onClick={onClose}
@@ -390,7 +416,7 @@ export function IHLPolicyModal({
           </div>
         </div>
 
-        {/* ── INTERACTIVE 193-STATE "163 vs. 5" CONSENSUS SIMULATOR ──────── */}
+        {/* ── INTERACTIVE 193-STATE "163 vs. 5" CONSENSUS SIMULATOR ── */}
         <div
           className={clsx(
             'shrink-0 px-4 sm:px-5 py-3 border-b border-white/10 transition-colors duration-300 space-y-2.5',
@@ -405,12 +431,10 @@ export function IHLPolicyModal({
                   treatyTrack === 'ccw' ? 'text-red-400' : 'text-emerald-400'
                 )}
               >
-                OCT 29, 2026 UNGA FIRST COMMITTEE ({UN_VOTE_BENCHMARKS.unga2026.symbol}) · 163 YES · 9 ABSTAIN · 5 NO
+                {t('treatyVoteKicker')}
               </div>
               <div className="text-xs sm:text-[13px] text-slate-100 font-semibold leading-snug">
-                {treatyTrack === 'ccw'
-                  ? 'Geneva CCW Consensus Rule: Just 5 military powers voting NO block 163 states — stalling a binding treaty to 2028.'
-                  : 'Ottawa / Oslo Parallel-Track Precedent: Majority negotiation adopts a binding treaty without a single-state veto.'}
+                {treatyTrack === 'ccw' ? t('treatyCcwRule') : t('treatyOttawaRule')}
               </div>
             </div>
 
@@ -424,7 +448,7 @@ export function IHLPolicyModal({
                     : 'bg-white/5 border-white/15 text-slate-300 hover:bg-white/10'
                 )}
               >
-                CCW VETO
+                {t('treatyBtnCcw')}
               </button>
               <button
                 onClick={() => setTreatyTrack('ottawa')}
@@ -435,15 +459,15 @@ export function IHLPolicyModal({
                     : 'bg-white/5 border-white/15 text-slate-300 hover:bg-white/10'
                 )}
               >
-                OTTAWA / OSLO TRACK →
+                {t('treatyBtnOttawa')}
               </button>
             </div>
           </div>
 
-          {/* Clickable 193-Member Seat Matrix (every single square is a real UN Member State!) */}
           <div className="space-y-1.5">
-            <div className="flex flex-wrap gap-[3px]" aria-label="Interactive 193 UN Member States voting grid">
+            <div dir="ltr" className="flex flex-wrap gap-[3px]" aria-label="Interactive 193 UN Member States voting grid">
               {seatOrderedCountries.map((c) => {
+                const localName = getLocalizedCountryName(c.code, c.name, locale);
                 const isNo = c.unga2026Vote === 'NO';
                 const isAbstain = c.unga2026Vote === 'ABSTAIN';
                 const isSelected = expandedCode === c.code;
@@ -460,7 +484,7 @@ export function IHLPolicyModal({
                     key={c.code}
                     type="button"
                     onClick={() => handleSelectSeat(c)}
-                    title={`${c.name} (${c.code}) · 2026 L.37: ${c.unga2026Vote} · Stance: ${POSITION_META[c.position].shortLabel} — click to inspect`}
+                    title={`${localName} (${c.code}) · 2026 L.37: ${c.unga2026Vote}`}
                     className={clsx(
                       'w-[7px] h-[7px] sm:w-[8px] sm:h-[8px] rounded-[2px] cursor-pointer transition-transform hover:scale-150 focus:outline-none',
                       isSelected && 'ring-2 ring-white scale-150'
@@ -479,39 +503,38 @@ export function IHLPolicyModal({
               })}
             </div>
             <div className="flex flex-wrap items-center justify-between gap-2 text-[10px] font-mono text-slate-400">
-              <span>Tap any of the 193 state tiles to inspect its verified UN record &amp; send a letter.</span>
+              <span>{t('treatySeatHint')}</span>
               <div className="flex items-center gap-3">
                 <span className="flex items-center gap-1">
-                  <span className="w-2 h-2 rounded-sm bg-emerald-400" /> PRO ({counts.byPos.PRO})
+                  <span className="w-2 h-2 rounded-sm bg-emerald-400" /> {t('treatyStancePro')} ({counts.byPos.PRO})
                 </span>
                 <span className="flex items-center gap-1">
-                  <span className="w-2 h-2 rounded-sm bg-amber-400" /> ABSTAIN/NEUTRAL ({counts.byPos.NEUTRAL + counts.byPos.MIXED})
+                  <span className="w-2 h-2 rounded-sm bg-amber-400" /> {t('treatyStanceNeutral')} ({counts.byPos.NEUTRAL + counts.byPos.MIXED})
                 </span>
                 <span className="flex items-center gap-1">
-                  <span className="w-2 h-2 rounded-sm bg-red-500" /> OPPOSE ({counts.byPos.AGAINST})
+                  <span className="w-2 h-2 rounded-sm bg-red-500" /> {t('treatyStanceOppose')} ({counts.byPos.AGAINST})
                 </span>
               </div>
             </div>
           </div>
         </div>
 
-        {/* ── SEARCH, STANCE & REGIONAL FILTERS ─────────────────────────── */}
+        {/* ── SEARCH, STANCE & REGIONAL FILTERS ── */}
         <div className="shrink-0 px-4 sm:px-5 py-2.5 border-b border-white/10 bg-[#050911] space-y-2">
           <div className="flex flex-col md:flex-row md:items-center gap-2">
-            {/* Search Input */}
             <div className="relative flex-1 min-w-0">
-              <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+              <Search className="w-3.5 h-3.5 text-slate-400 absolute start-3 top-1/2 -translate-y-1/2 pointer-events-none" />
               <input
                 type="text"
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
-                placeholder="Search any of 193 UN states, code (US, BR, CH), or Belén / ECOWAS..."
-                className="w-full bg-black/50 border border-white/15 focus:border-sky-400 rounded-lg pl-9 pr-8 py-2 text-xs text-white placeholder:text-slate-500 focus:outline-none"
+                placeholder={t('treatySearchPlaceholder')}
+                className="w-full bg-black/50 border border-white/15 focus:border-sky-400 rounded-lg ps-9 pe-8 py-2 text-xs text-white placeholder:text-slate-500 focus:outline-none"
               />
               {search && (
                 <button
                   onClick={() => setSearch('')}
-                  className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-white cursor-pointer"
+                  className="absolute end-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-white cursor-pointer"
                   aria-label="Clear search"
                 >
                   <X className="w-3.5 h-3.5" />
@@ -519,7 +542,6 @@ export function IHLPolicyModal({
               )}
             </div>
 
-            {/* Stance Filter Pills */}
             <div className="flex items-center gap-1 overflow-x-auto pb-0.5 md:pb-0 font-mono shrink-0">
               <button
                 onClick={() => setStanceFilter('ALL')}
@@ -530,7 +552,7 @@ export function IHLPolicyModal({
                     : 'bg-white/5 border-white/10 text-slate-400 hover:text-white'
                 )}
               >
-                ALL ({counts.total})
+                {t('treatyAllCount')} ({counts.total})
               </button>
               {GROUP_ORDER.map((pos) => (
                 <button
@@ -543,14 +565,13 @@ export function IHLPolicyModal({
                       : 'bg-white/5 border-white/10 text-slate-400 hover:text-white'
                   )}
                 >
-                  {POSITION_META[pos].shortLabel} ({counts.byPos[pos]})
+                  {t(POSITION_META[pos].shortKey)} ({counts.byPos[pos]})
                 </button>
               ))}
             </div>
           </div>
 
-          {/* Regional Group + Quick Filter Row */}
-          <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5 font-mono text-[10px]">
+          <div className="flex items-center gap-1.5 overflow-x-auto sm:flex-wrap pb-0.5 font-mono text-[10px]">
             <Filter className="w-3 h-3 text-slate-500 shrink-0" />
             <button
               onClick={() => setRegionFilter('ALL')}
@@ -561,7 +582,7 @@ export function IHLPolicyModal({
                   : 'border-white/10 text-slate-400 hover:text-slate-200'
               )}
             >
-              All Regions
+              {t('treatyAllRegions')}
             </button>
             {UN_REGIONS.map((reg) => (
               <button
@@ -574,7 +595,7 @@ export function IHLPolicyModal({
                     : 'border-white/10 text-slate-400 hover:text-slate-200'
                 )}
               >
-                {reg}
+                {getLocalizedRegion(reg, locale)}
               </button>
             ))}
             <span className="text-slate-700">|</span>
@@ -587,7 +608,7 @@ export function IHLPolicyModal({
                   : 'border-white/10 text-slate-400 hover:text-slate-200'
               )}
             >
-              CCW Parties ({counts.ccwParties})
+              {t('treatyCcwPartiesBtn')} ({counts.ccwParties})
             </button>
             <button
               onClick={() => setQuickFilter(quickFilter === 'dissented' ? 'all' : 'dissented')}
@@ -598,16 +619,16 @@ export function IHLPolicyModal({
                   : 'border-white/10 text-slate-400 hover:text-slate-200'
               )}
             >
-              NO / Abstain States
+              {t('treatyDissentedBtn')}
             </button>
           </div>
         </div>
 
-        {/* ── MAIN SCROLLABLE LIST (DESKTOP TABLE + MOBILE CARDS) ───────── */}
+        {/* ── MAIN SCROLLABLE LIST (DESKTOP TABLE + MOBILE CARDS WITH CRISP SVG FLAGS) ── */}
         <div className="flex-1 min-h-0 overflow-y-auto">
           {filteredCountries.length === 0 ? (
             <div className="p-10 text-center space-y-2">
-              <div className="text-sm font-semibold text-slate-300">No UN Member States match your filter.</div>
+              <div className="text-sm font-semibold text-slate-300">{t('treatyNoMatch')}</div>
               <button
                 onClick={() => {
                   setSearch('');
@@ -617,34 +638,24 @@ export function IHLPolicyModal({
                 }}
                 className="px-3 py-1.5 rounded-lg bg-white/10 hover:bg-white/15 text-xs font-mono text-sky-300 cursor-pointer"
               >
-                Reset all filters
+                {t('treatyResetFilters')}
               </button>
             </div>
           ) : (
             <>
               {/* DESKTOP TABLE (md+) */}
               <div className="hidden md:block">
-                <table className="w-full border-collapse text-left">
+                <table className="w-full border-collapse text-start">
                   <thead className="sticky top-0 z-10 bg-[#050911]/95 backdrop-blur border-b border-white/10 font-mono text-[10px] text-slate-400 uppercase tracking-wider">
                     <tr>
-                      <th className="py-2.5 px-4">UN Member State</th>
-                      <th className="py-2.5 px-2 text-center">Stance</th>
-                      <th className="py-2.5 px-2 text-center" title="UNGA Resolution 79/62 (Dec 2, 2024)">
-                        79/62
-                      </th>
-                      <th className="py-2.5 px-2 text-center" title="UNGA First Committee A/C.1/81/L.37 (Oct 29, 2026)">
-                        2026 L.37
-                      </th>
-                      <th className="py-2.5 px-2 text-center" title="1949 Geneva Conventions">
-                        GC
-                      </th>
-                      <th className="py-2.5 px-2 text-center" title="Convention on Certain Conventional Weapons">
-                        CCW
-                      </th>
-                      <th className="py-2.5 px-2 text-center" title="Rome Statute of the ICC">
-                        ICC
-                      </th>
-                      <th className="py-2.5 px-4 text-right">Action</th>
+                      <th className="py-2.5 px-4 text-start">{t('treatyColState')}</th>
+                      <th className="py-2.5 px-2 text-center">{t('treatyColStance')}</th>
+                      <th className="py-2.5 px-2 text-center">79/62</th>
+                      <th className="py-2.5 px-2 text-center">2026 L.37</th>
+                      <th className="py-2.5 px-2 text-center">GC</th>
+                      <th className="py-2.5 px-2 text-center">CCW</th>
+                      <th className="py-2.5 px-2 text-center">ICC</th>
+                      <th className="py-2.5 px-4 text-end">{t('treatyColAction')}</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -659,11 +670,12 @@ export function IHLPolicyModal({
                               background: 'rgba(255,255,255,0.025)',
                             }}
                           >
-                            {POSITION_META[pos].sectionTitle} ({countries.length})
+                            {t(POSITION_META[pos].sectionKey)} ({countries.length})
                           </td>
                         </tr>
                         {countries.map((c) => {
                           const isExp = expandedCode === c.code;
+                          const localName = getLocalizedCountryName(c.code, c.name, locale);
                           return (
                             <Fragment key={c.code}>
                               <tr
@@ -674,16 +686,15 @@ export function IHLPolicyModal({
                                 )}
                               >
                                 <td className="py-2.5 px-4">
-                                  <div className="flex items-center gap-2">
-                                    <span className="font-mono text-[10px] font-bold text-slate-400 bg-white/5 border border-white/10 rounded px-1.5 py-0.5 w-7 text-center shrink-0">
-                                      {c.code}
-                                    </span>
+                                  <div className="flex items-center gap-2.5">
+                                    <FlagIcon code={c.code} alt={localName} size="md" />
                                     <div className="min-w-0">
-                                      <div className="text-[13px] font-bold text-white leading-tight truncate">
-                                        {c.name}
+                                      <div className="text-[13px] font-bold text-white leading-tight truncate flex items-center gap-1.5">
+                                        <span>{localName}</span>
+                                        <span className="font-mono text-[9px] text-slate-500">{c.code}</span>
                                       </div>
                                       <div className="text-[10.5px] text-slate-400 truncate max-w-[260px]">
-                                        {c.region}
+                                        {getLocalizedRegion(c.region, locale)}
                                         {c.pledge ? ` · ${c.pledge}` : ''}
                                       </div>
                                     </div>
@@ -696,7 +707,7 @@ export function IHLPolicyModal({
                                       POSITION_META[c.position].badgeCls
                                     )}
                                   >
-                                    {POSITION_META[c.position].shortLabel}
+                                    {t(POSITION_META[c.position].shortKey)}
                                   </span>
                                 </td>
                                 <td className="py-2 px-2 text-center">
@@ -714,7 +725,7 @@ export function IHLPolicyModal({
                                 <td className="py-2 px-2 text-center font-mono text-xs">
                                   <TreatyMark status={c.icc} />
                                 </td>
-                                <td className="py-2 px-4 text-right">
+                                <td className="py-2 px-4 text-end">
                                   <button
                                     type="button"
                                     className={clsx(
@@ -724,7 +735,7 @@ export function IHLPolicyModal({
                                         : 'bg-white/5 border-white/15 text-slate-200 hover:bg-white/10'
                                     )}
                                   >
-                                    LETTER
+                                    {t('treatyLetterBtn')}
                                     {isExp ? (
                                       <ChevronUp className="w-3 h-3" />
                                     ) : (
@@ -749,7 +760,7 @@ export function IHLPolicyModal({
                 </table>
               </div>
 
-              {/* MOBILE CARD LIST (< md — zero horizontal scrolling!) */}
+              {/* MOBILE CARD LIST (< md — crisp SVG flags + zero horizontal overflow!) */}
               <div className="md:hidden divide-y divide-white/10">
                 {displayGroups.map(({ pos, countries }) => (
                   <div key={`mob-${pos}`}>
@@ -757,28 +768,30 @@ export function IHLPolicyModal({
                       className="sticky top-0 z-10 px-3.5 py-1.5 font-mono text-[9.5px] font-black tracking-wider uppercase bg-[#050911]/95 backdrop-blur border-b border-white/10"
                       style={{ color: POSITION_META[pos].dotColor }}
                     >
-                      {POSITION_META[pos].sectionTitle} ({countries.length})
+                      {t(POSITION_META[pos].sectionKey)} ({countries.length})
                     </div>
                     <div className="divide-y divide-white/5">
                       {countries.map((c) => {
                         const isExp = expandedCode === c.code;
+                        const localName = getLocalizedCountryName(c.code, c.name, locale);
                         return (
                           <div key={c.code} className={clsx(isExp && 'bg-sky-500/5')}>
                             <button
                               type="button"
                               onClick={() => setExpandedCode(isExp ? null : c.code)}
-                              className="w-full text-left px-3.5 py-3 space-y-2 cursor-pointer"
+                              className="w-full text-start px-3.5 py-3 space-y-2 cursor-pointer"
                             >
                               <div className="flex items-start justify-between gap-2">
-                                <div className="flex items-center gap-2 min-w-0">
-                                  <span className="font-mono text-[10px] font-bold text-slate-300 bg-white/5 border border-white/10 rounded px-1.5 py-0.5 shrink-0">
-                                    {c.code}
-                                  </span>
+                                <div className="flex items-center gap-2.5 min-w-0">
+                                  <FlagIcon code={c.code} alt={localName} size="md" />
                                   <div className="min-w-0">
-                                    <div className="text-sm font-bold text-white leading-tight truncate">
-                                      {c.name}
+                                    <div className="text-sm font-bold text-white leading-tight truncate flex items-center gap-1.5">
+                                      <span className="truncate">{localName}</span>
+                                      <span className="font-mono text-[9px] text-slate-500 shrink-0">{c.code}</span>
                                     </div>
-                                    <div className="text-[11px] text-slate-400 truncate">{c.region}</div>
+                                    <div className="text-[11px] text-slate-400 truncate">
+                                      {getLocalizedRegion(c.region, locale)}
+                                    </div>
                                   </div>
                                 </div>
                                 <span
@@ -787,7 +800,7 @@ export function IHLPolicyModal({
                                     POSITION_META[c.position].badgeCls
                                   )}
                                 >
-                                  {POSITION_META[c.position].shortLabel}
+                                  {t(POSITION_META[c.position].shortKey)}
                                 </span>
                               </div>
 
@@ -808,7 +821,7 @@ export function IHLPolicyModal({
                                     ICC <TreatyMark status={c.icc} />
                                   </span>
                                   <span className="text-sky-400 font-bold">
-                                    {isExp ? 'Hide ▲' : 'Letter ▼'}
+                                    {isExp ? '▲' : `${t('treatyLetterBtn')} ▼`}
                                   </span>
                                 </div>
                               </div>
@@ -825,7 +838,7 @@ export function IHLPolicyModal({
           )}
         </div>
 
-        {/* ── VERIFIED INSTITUTIONAL SOURCES FOOTER ─────────────────────── */}
+        {/* ── VERIFIED INSTITUTIONAL SOURCES FOOTER ── */}
         <div className="shrink-0 border-t border-white/10 bg-[#04070e] px-4 sm:px-5 py-2.5">
           {sourcesOpen && (
             <div className="pb-2.5 mb-2.5 border-b border-white/10 space-y-2 animate-fade-in">
@@ -839,36 +852,34 @@ export function IHLPolicyModal({
                     className="flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-lg bg-white/5 hover:bg-white/10 border border-white/10 text-[11px] text-slate-200 transition-colors"
                   >
                     <span className="truncate">
-                      <strong className="text-sky-300 font-mono text-[10px] mr-1">{src.org}:</strong>
+                      <strong className="text-sky-300 font-mono text-[10px] me-1">{src.org}:</strong>
                       {src.label}
                     </span>
                     <ExternalLink className="w-3 h-3 text-slate-400 shrink-0" />
                   </a>
                 ))}
               </div>
-              <p className="text-[10.5px] text-slate-400 leading-snug">
-                <strong>Methodology:</strong> All 193 UN Member States&apos; 1949 Geneva Conventions, 1980 CCW (126 UN members + Holy See &amp; Palestine = 128 Parties; 4 Signatories), and ICC Rome Statute (123 UN members + Cook Islands &amp; Palestine = 125 Parties) statuses are verified directly from UNODA, ICRC, and ICC depositary rolls. All NO votes (3 on Res. 79/62; 5 on Oct 2026 L.37) and ABSTAIN votes (15 on Res. 79/62; 9 on L.37) are individually verified; official plenary attendance also included 9 non-voting states on 79/62 and 16 non-voting states on L.37.
-              </p>
             </div>
           )}
 
           <div className="flex flex-wrap items-center justify-between gap-2 text-[10.5px] font-mono">
             <div className="flex flex-wrap items-center gap-3 text-slate-400">
               <span>
-                Showing <strong className="text-white">{filteredCountries.length}</strong> / {counts.total} UN States
+                {t('treatyShowing')} <strong className="text-white">{filteredCountries.length}</strong> / {counts.total}{' '}
+                {t('treatyUnStates')}
               </span>
-              <span className="hidden sm:inline text-emerald-400">✓ Party · ◎ Signatory · — Non-Party</span>
+              <span className="hidden sm:inline text-emerald-400">{t('treatyLegendMarks')}</span>
               <button
                 onClick={() => setSourcesOpen((o) => !o)}
                 className="inline-flex items-center gap-1 text-sky-400 hover:text-sky-300 font-bold cursor-pointer"
               >
                 <BookOpenCheck className="w-3.5 h-3.5" />
-                {sourcesOpen ? 'Hide Verified Sources' : 'Verified Sources & Methodology (6)'}
+                {sourcesOpen ? t('treatyHideSources') : t('treatyShowSources')}
               </button>
             </div>
             <span className="text-terminal-red font-black tracking-wider flex items-center gap-1">
               <ShieldAlert className="w-3.5 h-3.5" />
-              NO LEGALLY BINDING TREATY EXISTS YET
+              {t('treatyNoBindingYet')}
             </span>
           </div>
         </div>

@@ -2,6 +2,7 @@
 import { useCallback, useRef, useState, useEffect } from 'react';
 import { ModuleCanvas, drawHUDText } from './ModuleCanvas';
 import { ExternalLink } from 'lucide-react';
+import { useT } from '@/lib/i18n';
 
 // ─────────────────────────────────────────────────────────────────────────────
 // AUTHORITATIVE DATA SOURCES
@@ -45,6 +46,7 @@ function lcgRand(seed: number): () => number {
 
 // ─────────────────────────────────────────────────────────────────────────────
 export function TargetPipeline() {
+  const t = useT();
   // React state (only what the HTML overlays need)
   const [speed, setSpeed]           = useState<Speed>(1);
   const [displayDay, setDisplayDay] = useState(0);
@@ -509,10 +511,10 @@ export function TargetPipeline() {
       {/* ── MOBILE & TABLET RESPONSIVE VIEW (< lg) ─────────────────────── */}
       <div className="lg:hidden p-4 font-mono space-y-4 text-slate-200">
         <div className="border-b border-white/10 pb-3">
-          <div className="text-[10px] font-black tracking-widest text-sky-400">MODULE 1 // TARGET PIPELINE</div>
-          <h2 className="text-sm font-black text-white mt-0.5">HIGH-VOLUME AI TARGET GENERATION</h2>
+          <div className="text-[10px] font-black tracking-widest text-sky-400">{t('m1Tag')}</div>
+          <h2 className="text-sm font-black text-white mt-0.5">{t('m1Title')}</h2>
           <p className="text-[11px] text-slate-400 mt-0.5">
-            Mass surveillance → AI target extraction at machine pace (Lavender AI, Gaza 2023–2024)
+            {t('m1Sub')}
           </p>
         </div>
 
@@ -605,9 +607,9 @@ export function TargetPipeline() {
       {/* ── CANVAS (full area) ─────────────────────────────────────────── */}
       <div className="absolute inset-0">
         <ModuleCanvas
-          title="HIGH-VOLUME TARGET GENERATION PIPELINE"
-          subtitle="Automated mass surveillance → AI target extraction at machine pace  ·  Based on Lavender AI system (Gaza, 2023–2024)"
-          moduleId="MODULE 1 // TARGET PIPELINE"
+          title={t('m1Title')}
+          subtitle={t('m1Sub')}
+          moduleId={t('m1Tag')}
           draw={draw}
         />
       </div>

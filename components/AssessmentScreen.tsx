@@ -3,10 +3,10 @@ import { useSimulationStore } from '@/store/simulation';
 import { useEffect, useState, useRef } from 'react';
 import { SCENARIOS } from '@/lib/scenarios';
 import { SCENARIO_SOURCES } from '@/lib/scenarioSources';
-import { PLAIN_SCENARIO_BRIEFS } from '@/lib/engine/plainBriefs';
+import { getLocalizedScenarioBrief } from '@/lib/engine/plainBriefs';
 import { SCENARIO_THUMBNAILS } from '@/lib/scenarioThumbnails';
 import { SKR_PETITION_URL, SKR_ACTION_URL } from '@/lib/constants';
-import { useT } from '@/lib/i18n';
+import { useLocale, useT } from '@/lib/i18n';
 import {
   Scale,
   HeartHandshake,
@@ -97,6 +97,7 @@ const ACCOUNTABILITY_NODES: AccountabilityNode[] = [
 
 export function AssessmentScreen() {
   const t = useT();
+  const locale = useLocale();
   const { phase, activeScenario, activeModule, viewMode, resetSimulation, loadScenario } = useSimulationStore();
   const [visible, setVisible] = useState(false);
   const [dismissed, setDismissed] = useState(false);
@@ -148,12 +149,20 @@ export function AssessmentScreen() {
 
   const collateral = activeScenario.collateralEstimate ?? [];
   const source = SCENARIO_SOURCES[activeScenario.id];
-  const plain = PLAIN_SCENARIO_BRIEFS[activeScenario.id];
+  const plain = getLocalizedScenarioBrief(activeScenario.id, locale);
   const gt = activeScenario.groundTruth;
   const thumb = SCENARIO_THUMBNAILS[activeScenario.id];
 
-  const allExempt = clearedNodes.length >= ACCOUNTABILITY_NODES.length;
-  const activeNode = ACCOUNTABILITY_NODES.find((n) => n.id === selectedNodeId) ?? ACCOUNTABILITY_NODES[0];
+  const localizedNodes: AccountabilityNode[] = [
+    { id: 'engineer', role: t('actorEngineerRole'), shortTitle: t('actorEngineerShort'), defense: t('actorEngineerDefense'), legalBasis: t('actorEngineerBasis') },
+    { id: 'manufacturer', role: t('actorVendorRole'), shortTitle: t('actorVendorShort'), defense: t('actorVendorDefense'), legalBasis: t('actorVendorBasis') },
+    { id: 'analyst', role: t('actorAnalystRole'), shortTitle: t('actorAnalystShort'), defense: t('actorAnalystDefense'), legalBasis: t('actorAnalystBasis') },
+    { id: 'commander', role: t('actorCmdRole'), shortTitle: t('actorCmdShort'), defense: t('actorCmdDefense'), legalBasis: t('actorCmdBasis') },
+    { id: 'algorithm', role: t('actorAiRole'), shortTitle: t('actorAiShort'), defense: t('actorAiDefense'), legalBasis: t('actorAiBasis') },
+  ];
+
+  const allExempt = clearedNodes.length >= localizedNodes.length;
+  const activeNode = localizedNodes.find((n) => n.id === selectedNodeId) ?? localizedNodes[0];
 
   const toggleClearNode = (id: string) => {
     setSelectedNodeId(id);
@@ -161,7 +170,7 @@ export function AssessmentScreen() {
   };
 
   const runFullVacuumAudit = () => {
-    setClearedNodes(ACCOUNTABILITY_NODES.map((n) => n.id));
+    setClearedNodes(localizedNodes.map((n) => n.id));
     setSelectedNodeId('algorithm');
   };
 
@@ -266,7 +275,7 @@ export function AssessmentScreen() {
               <div className="flex flex-wrap items-center gap-2 font-mono text-[10px]">
                 <span className="px-2 py-0.5 rounded-full bg-amber-500/20 border border-terminal-amber/50 text-amber-200 font-black tracking-wider flex items-center gap-1">
                   <Eye className="w-3 h-3" />
-                  FORENSIC REALITY REPORT
+                  {t('assessmentKicker')}
                 </span>
                 <span className="text-slate-400">
                   {activeScenario.theater} · {activeScenario.year}
@@ -284,18 +293,18 @@ export function AssessmentScreen() {
               <button
                 onClick={handlePrintLegalBrief}
                 className="px-2.5 py-1.5 rounded-lg border border-sky-400/40 bg-sky-500/15 hover:bg-sky-500/25 text-sky-200 font-mono text-[10px] font-bold flex items-center gap-1 cursor-pointer"
-                title="Export 1-page printable UN/parliamentary legal brief"
+                title={t('printBriefBtn')}
               >
                 <Printer className="w-3.5 h-3.5" />
-                <span className="hidden sm:inline">1-PAGE PDF</span>
+                <span className="hidden sm:inline">{t('printBriefBtn')}</span>
               </button>
               <button
                 onClick={handleCopyEmbed}
                 className="px-2.5 py-1.5 rounded-lg border border-white/15 bg-white/5 hover:bg-white/10 text-slate-200 font-mono text-[10px] font-bold flex items-center gap-1 cursor-pointer"
-                title="Copy iframe embed code for articles or reports"
+                title={t('embedBtn')}
               >
                 {embedCopied ? <Check className="w-3.5 h-3.5 text-terminal-green" /> : <Code2 className="w-3.5 h-3.5" />}
-                <span className="hidden sm:inline">{embedCopied ? 'COPIED' : 'EMBED'}</span>
+                <span className="hidden sm:inline">{embedCopied ? t('embedCopied') : t('embedBtn')}</span>
               </button>
               <button
                 onClick={() => setDismissed(true)}
@@ -316,7 +325,7 @@ export function AssessmentScreen() {
             <div className="rounded-xl border border-sky-400/30 bg-sky-950/15 p-4 space-y-2.5">
               <div className="flex items-center gap-2 font-mono text-[10px] font-black text-sky-300 tracking-wider uppercase">
                 <Cpu className="w-3.5 h-3.5" />
-                WHAT THE SOFTWARE DISPLAYED
+                {t('whatMachineDisplayed')}
               </div>
               <ul className="space-y-2 font-mono text-[11.5px] text-slate-300 leading-relaxed">
                 {(gt?.machineSaw ?? []).map((item, i) => (
@@ -331,7 +340,7 @@ export function AssessmentScreen() {
             <div className="rounded-xl border border-terminal-amber/45 bg-amber-950/15 p-4 space-y-2.5">
               <div className="flex items-center gap-2 font-mono text-[10px] font-black text-terminal-amber tracking-wider uppercase">
                 <Users className="w-3.5 h-3.5" />
-                VERIFIED HUMAN REALITY ON THE GROUND
+                {t('verifiedGroundTruth')}
               </div>
               <ul className="space-y-2 font-sans text-[13.5px] text-amber-50 leading-relaxed">
                 {(gt?.groundReality ?? []).map((item, i) => (
@@ -348,7 +357,7 @@ export function AssessmentScreen() {
           <div className="grid grid-cols-1 md:grid-cols-5 gap-3.5">
             <div className="md:col-span-3 rounded-xl border border-red-500/30 bg-red-950/15 p-4 space-y-2.5">
               <div className="font-mono text-[10px] font-black text-red-400 tracking-wider uppercase">
-                THE PEOPLE BEHIND THE PIXELS
+                {t('humanRealityTitle')}
               </div>
               <div className="space-y-2.5">
                 {(gt?.humanStories ?? []).map((story, idx) => (
@@ -362,7 +371,7 @@ export function AssessmentScreen() {
                 <div className="mt-2 pt-2.5 border-t border-white/10 flex items-start gap-2 text-[12.5px] text-emerald-200 leading-relaxed">
                   <ShieldCheck className="w-4 h-4 text-terminal-green shrink-0 mt-0.5" />
                   <div>
-                    <strong className="text-terminal-green">How Meaningful Human Control prevents this: </strong>
+                    <strong className="text-terminal-green">{t('whatIfHumanControl')}: </strong>
                     {gt.counterfactualOutcome}
                   </div>
                 </div>
@@ -371,7 +380,7 @@ export function AssessmentScreen() {
 
             <div className="md:col-span-2 rounded-xl border border-white/10 bg-white/[0.02] p-4 space-y-2">
               <div className="font-mono text-[10px] font-black text-slate-400 tracking-wider uppercase">
-                DOCUMENTED IMPACT RECORD
+                {t('documentedImpactTitle')}
               </div>
               <div className="divide-y divide-white/10">
                 {collateral.map((row, idx) => (
@@ -402,20 +411,20 @@ export function AssessmentScreen() {
                   {t('whoGoesToCourt')}
                 </div>
                 <p className="text-xs text-slate-300 mt-0.5">
-                  Click each actor in the kill chain to test whether international criminal law can hold them accountable for this strike:
+                  {t('whoGoesSubtitle')}
                 </p>
               </div>
               <button
                 onClick={runFullVacuumAudit}
                 className="px-2.5 py-1 rounded-lg border border-purple-400/40 bg-purple-500/15 hover:bg-purple-500/25 text-purple-200 font-mono text-[10px] font-bold cursor-pointer shrink-0"
               >
-                TEST ALL 5 ACTORS →
+                {t('assessTestAll5')}
               </button>
             </div>
 
             {/* 5 Interactive Legal Chain Nodes */}
             <div className="grid grid-cols-2 sm:grid-cols-5 gap-2">
-              {ACCOUNTABILITY_NODES.map((node, idx) => {
+              {localizedNodes.map((node, idx) => {
                 const isExempt = clearedNodes.includes(node.id);
                 const isSelected = selectedNodeId === node.id;
                 return (
@@ -423,7 +432,7 @@ export function AssessmentScreen() {
                     key={node.id}
                     onClick={() => toggleClearNode(node.id)}
                     className={clsx(
-                      'p-2.5 rounded-lg border text-left transition-all cursor-pointer relative',
+                      'p-2.5 rounded-lg border text-start transition-all cursor-pointer relative',
                       isExempt
                         ? 'border-white/10 bg-white/[0.02] opacity-60'
                         : 'border-purple-400/40 bg-purple-950/30 hover:bg-purple-900/35',
@@ -440,7 +449,7 @@ export function AssessmentScreen() {
                             : 'bg-purple-500/20 text-purple-200'
                         )}
                       >
-                        {isExempt ? 'SHIELDED' : 'INSPECT'}
+                        {isExempt ? t('assessShielded') : t('assessInspect')}
                       </span>
                     </div>
                     <div className={clsx('text-xs font-bold leading-tight', isExempt ? 'line-through text-slate-400' : 'text-white')}>
@@ -460,7 +469,7 @@ export function AssessmentScreen() {
                 </span>
               </div>
               <p className="text-[13px] text-slate-300 leading-relaxed">
-                <strong className="text-slate-100">Legal Defense: </strong>
+                <strong className="text-slate-100">{t('exemptDefenseLabel')}: </strong>
                 {activeNode.defense}
               </p>
             </div>
@@ -475,7 +484,7 @@ export function AssessmentScreen() {
                       {t('zeroDefendants')}
                     </div>
                     <div className="text-xs text-red-100/85">
-                      When lethal force is delegated to algorithms, responsibility dissolves across code, committees, and 20-second clicks — leaving victims with zero legal remedy.
+                      {t('assessZeroBody')}
                     </div>
                   </div>
                 </div>
@@ -488,7 +497,7 @@ export function AssessmentScreen() {
             <div className="rounded-xl border border-sky-400/25 bg-white/[0.02] p-4 space-y-2">
               <div className="flex items-center gap-1.5 font-mono text-[10px] font-black text-sky-300 uppercase tracking-wider">
                 <Scale className="w-3.5 h-3.5" />
-                INTERNATIONAL HUMANITARIAN LAW
+                {t('applicableIhlTitle')}
               </div>
               <a
                 href={getIhlUrl(activeScenario.legalContext?.applicableLaw ?? '')}
@@ -503,7 +512,7 @@ export function AssessmentScreen() {
                 {activeScenario.legalContext?.legalGap}
               </p>
               <div className="pt-1 text-xs text-amber-200/95">
-                <strong>Policy Ask:</strong> {activeScenario.legalContext?.advocacyAsk}
+                <strong>{t('assessPolicyAskLabel')}</strong> {activeScenario.legalContext?.advocacyAsk}
               </div>
             </div>
 
@@ -511,7 +520,7 @@ export function AssessmentScreen() {
               <div className="space-y-1.5">
                 <div className="flex items-center gap-1.5 font-mono text-[10px] font-black text-terminal-amber uppercase tracking-wider">
                   <BookOpen className="w-3.5 h-3.5" />
-                  PRIMARY INVESTIGATION &amp; ADVOCACY ACTION
+                  {t('verifiedPrimarySource')}
                 </div>
                 {source && (
                   <>
@@ -525,7 +534,7 @@ export function AssessmentScreen() {
                       rel="noopener noreferrer"
                       className="inline-flex items-center gap-1 text-xs font-semibold text-amber-300 hover:underline pt-0.5"
                     >
-                      Read Primary Investigation <ExternalLink className="w-3 h-3" />
+                      {t('readPrimaryInvestigation')} <ExternalLink className="w-3 h-3" />
                     </a>
                   </>
                 )}
@@ -535,14 +544,14 @@ export function AssessmentScreen() {
                 <div className="space-y-1">
                   <div className="text-xs font-bold text-white flex items-center gap-1.5">
                     <HeartHandshake className="w-4 h-4 text-terminal-red" />
-                    Support a Binding UN Treaty
+                    {t('assessSupportTreatyTitle')}
                   </div>
                   <div className="flex flex-wrap gap-1.5">
                     <button
                       onClick={() => setShowTreaty(true)}
                       className="px-2.5 py-1.5 rounded-lg bg-terminal-red hover:bg-red-600 text-white font-mono text-[10px] font-black cursor-pointer"
                     >
-                      193-STATE TREATY GLOBE →
+                      {t('ratchetGlobeBtn')} →
                     </button>
                     <a
                       href={SKR_ACTION_URL}
@@ -567,20 +576,20 @@ export function AssessmentScreen() {
             className="px-3.5 py-2 rounded-lg border border-white/15 text-slate-200 hover:bg-white/10 font-mono text-[10.5px] font-bold flex items-center gap-1.5 cursor-pointer"
           >
             <RotateCcw className="w-3.5 h-3.5" />
-            BACK TO SATELLITE MAP
+            {t('assessBackToMap')}
           </button>
           <div className="flex items-center gap-2">
             <button
               onClick={() => resetSimulation()}
               className="px-3.5 py-2 rounded-lg border border-white/15 text-slate-300 hover:text-white hover:bg-white/10 font-mono text-[10.5px] font-bold cursor-pointer"
             >
-              COMMAND HUB
+              {t('assessCommandHub')}
             </button>
             <button
               onClick={handleNextScenario}
               className="px-4 py-2 rounded-lg bg-sky-500 hover:bg-sky-400 text-slate-950 font-mono text-[10.5px] font-black cursor-pointer"
             >
-              NEXT SCENARIO →
+              {t('nextMissionBtn')} →
             </button>
           </div>
         </div>

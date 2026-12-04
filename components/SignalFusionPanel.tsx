@@ -1,6 +1,7 @@
 'use client';
 import { useState } from 'react';
 import { useSimulationStore } from '@/store/simulation';
+import { useT } from '@/lib/i18n';
 import {
   Radio,
   Eye,
@@ -26,6 +27,7 @@ const SOURCE_STYLE: Record<string, { color: string; bg: string }> = {
 };
 
 export function SignalFusionPanel() {
+  const t = useT();
   const activeScenario = useSimulationStore((s) => s.activeScenario);
   const phase = useSimulationStore((s) => s.phase);
   const ingestedSignalIds = useSimulationStore((s) => s.ingestedSignalIds);
@@ -40,9 +42,9 @@ export function SignalFusionPanel() {
       <div className="bg-terminal-card border border-terminal-border rounded p-2.5 font-mono text-[9px] text-terminal-text-faint">
         <div className="flex items-center gap-1.5 text-terminal-text-dim font-bold tracking-widest mb-1">
           <Radio className="w-3 h-3 text-terminal-blue" />
-          SIGNAL FUSION ENGINE
+          {t('signalsEngineTitle')}
         </div>
-        <div>Awaiting active telemetry feed to ingest real targeting signals.</div>
+        <div>{t('signalsAwaiting')}</div>
       </div>
     );
   }
@@ -74,7 +76,7 @@ export function SignalFusionPanel() {
               isGroundTruth ? 'text-terminal-amber' : 'text-terminal-text-dim'
             )}
           >
-            {isGroundTruth ? 'GROUND TRUTH AUDIT' : 'EVIDENCE FUSION'}
+            {isGroundTruth ? t('signalsTruthAudit') : t('signalsFusionTitle')}
           </span>
         </div>
         <button
@@ -85,17 +87,17 @@ export function SignalFusionPanel() {
               ? 'bg-terminal-amber/20 border-terminal-amber text-terminal-amber'
               : 'bg-terminal-blue/10 border-terminal-blue/40 text-terminal-blue hover:border-terminal-blue'
           )}
-          title="Flip between what the targeting algorithm claims vs counter-forensic Ground Truth"
+          title={t('signalsRevealTruth')}
         >
           <Eye className="w-2.5 h-2.5" />
-          {isGroundTruth ? 'TRUTH ON' : 'REVEAL TRUTH'}
+          {isGroundTruth ? t('signalsTruthOn') : t('signalsRevealTruth')}
         </button>
       </div>
 
       {/* Progress summary */}
       <div className="flex items-center justify-between text-[8px] text-terminal-text-faint border-b border-terminal-border/60 pb-1.5">
         <span>
-          INGESTED:{' '}
+          {t('signalsIngested')}{' '}
           <strong className="text-terminal-text">
             {ingestedSignalIds.length}/{signals.length}
           </strong>

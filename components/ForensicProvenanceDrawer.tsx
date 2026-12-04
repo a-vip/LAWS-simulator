@@ -1,6 +1,8 @@
 'use client';
 import { useSimulationStore } from '@/store/simulation';
 import { getScenarioProvenance } from '@/lib/engine/choreography';
+import { getLocalizedScenarioBrief } from '@/lib/engine/plainBriefs';
+import { useLocale, useT } from '@/lib/i18n';
 import { X, ShieldCheck, Compass, ExternalLink, AlertCircle, BookOpenCheck } from 'lucide-react';
 
 /**
@@ -9,6 +11,8 @@ import { X, ShieldCheck, Compass, ExternalLink, AlertCircle, BookOpenCheck } fro
  * so defense attachés, UN diplomats, and legal experts can audit every element.
  */
 export function ForensicProvenanceDrawer() {
+  const t = useT();
+  const locale = useLocale();
   const activeScenario = useSimulationStore((s) => s.activeScenario);
   const provenanceOpen = useSimulationStore((s) => s.provenanceOpen);
   const setProvenanceOpen = useSimulationStore((s) => s.setProvenanceOpen);
@@ -16,6 +20,7 @@ export function ForensicProvenanceDrawer() {
   if (!provenanceOpen || !activeScenario) return null;
 
   const prov = getScenarioProvenance(activeScenario.id);
+  const plain = getLocalizedScenarioBrief(activeScenario.id, locale);
 
   return (
     <div
@@ -32,7 +37,7 @@ export function ForensicProvenanceDrawer() {
             <div className="flex flex-wrap items-center gap-2 mb-1">
               <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-500/15 border border-emerald-400/40 text-emerald-300 font-mono text-[9.5px] font-black tracking-wider">
                 <BookOpenCheck className="w-3 h-3" />
-                EVIDENCE &amp; METHODOLOGY LEDGER
+                {t('provTitle')}
               </span>
               <span className="px-2 py-0.5 rounded-full bg-sky-500/15 border border-sky-400/35 text-sky-300 font-mono text-[9.5px] font-bold">
                 {prov.classification}
@@ -42,7 +47,7 @@ export function ForensicProvenanceDrawer() {
               </span>
             </div>
             <h3 className="text-base sm:text-lg font-bold text-white leading-snug">
-              {activeScenario.title}
+              {plain?.plainTitle ?? activeScenario.title}
             </h3>
             <p className="text-xs text-slate-400 mt-0.5 font-mono">
               {activeScenario.location.lat.toFixed(5)}°N, {activeScenario.location.lng.toFixed(5)}°E · {activeScenario.theater} ({activeScenario.year})
@@ -63,7 +68,7 @@ export function ForensicProvenanceDrawer() {
           <section className="rounded-xl border border-emerald-500/30 bg-emerald-950/15 p-4 space-y-2">
             <div className="flex items-center gap-2 font-mono text-[10.5px] font-black text-emerald-300 tracking-wider uppercase">
               <ShieldCheck className="w-4 h-4" />
-              1. Verified Documentary Facts (Primary Investigations)
+              {t('provSec1')}
             </div>
             <ul className="space-y-2 text-[13px] text-slate-100 leading-relaxed">
               {prov.verifiedFacts.map((fact, idx) => (
@@ -79,7 +84,7 @@ export function ForensicProvenanceDrawer() {
           <section className="rounded-xl border border-amber-500/30 bg-amber-950/15 p-4 space-y-2">
             <div className="flex items-center gap-2 font-mono text-[10.5px] font-black text-amber-300 tracking-wider uppercase">
               <Compass className="w-4 h-4" />
-              2. Spatial &amp; Temporal Modeling Disclosure
+              {t('provSec2')}
             </div>
             <p className="text-[13px] text-amber-50/95 leading-relaxed">
               {prov.spatialScaleNote}
@@ -97,7 +102,7 @@ export function ForensicProvenanceDrawer() {
           {/* 3. Primary Citations */}
           <section className="space-y-2">
             <div className="font-mono text-[10.5px] font-black text-sky-300 tracking-wider uppercase">
-              3. Verifiable Primary Citations &amp; Legal Records
+              {t('provSec3')}
             </div>
             <div className="grid grid-cols-1 gap-2">
               {prov.primaryCitations.map((c, idx) => (
@@ -123,12 +128,12 @@ export function ForensicProvenanceDrawer() {
 
         {/* Footer */}
         <div className="px-5 py-3 border-t border-white/10 bg-black/40 flex items-center justify-between gap-2 text-[11px] text-slate-400">
-          <span>Methodology aligned with UN OSINT &amp; Forensic Architecture disclosure principles.</span>
+          <span>{t('provFooter')}</span>
           <button
             onClick={() => setProvenanceOpen(false)}
             className="px-3.5 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-white font-mono text-[10.5px] font-bold cursor-pointer"
           >
-            CLOSE
+            {t('provClose')}
           </button>
         </div>
       </div>

@@ -2,6 +2,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useSimulationStore } from '@/store/simulation';
 import { SCENARIO_THUMBNAILS } from '@/lib/scenarioThumbnails';
+import { useT } from '@/lib/i18n';
 import { X, ScanEye, Eye, Thermometer } from 'lucide-react';
 import clsx from 'clsx';
 
@@ -11,6 +12,7 @@ import clsx from 'clsx';
  * pixel ambiguity against the verified ground reality.
  */
 export function EoirVisionPod() {
+  const t = useT();
   const activeScenario = useSimulationStore((s) => s.activeScenario);
   const eoirPodOpen = useSimulationStore((s) => s.eoirPodOpen);
   const setEoirPodOpen = useSimulationStore((s) => s.setEoirPodOpen);
@@ -206,7 +208,7 @@ export function EoirVisionPod() {
         <div className="flex items-center gap-1.5 min-w-0">
           <ScanEye className="w-3.5 h-3.5 text-terminal-amber shrink-0" />
           <span className="font-mono text-[10px] font-black text-white tracking-wider truncate">
-            AI SENSOR VS. GROUND REALITY
+            {t('eoirTitle')}
           </span>
         </div>
         <div className="flex items-center gap-1 shrink-0">
@@ -251,7 +253,7 @@ export function EoirVisionPod() {
         />
         <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-transparent to-black/35 pointer-events-none" />
         <div className="absolute top-2 right-2 px-2 py-0.5 rounded bg-amber-950/90 border border-terminal-amber text-amber-200 font-mono text-[9px] font-black pointer-events-none">
-          GROUND REALITY
+          {t('eoirGroundTruth')}
         </div>
         <div className="absolute bottom-2 right-2 left-2 text-right pointer-events-none">
           <div className="inline-block bg-black/75 border border-terminal-amber/50 rounded px-2 py-1 text-[10.5px] font-sans font-semibold text-amber-100 max-w-[85%]">
@@ -280,12 +282,12 @@ export function EoirVisionPod() {
 
       {/* Quick Preset Slider Controls */}
       <div className="px-3 py-2 bg-black/60 border-t border-white/10 flex items-center justify-between gap-2 text-[10px]">
-        <span className="text-slate-400 font-sans">Drag slider to compare sensor vs. truth</span>
-        <div className="flex gap-1 font-mono text-[9px]">
+        <span className="text-slate-400 font-sans truncate">{t('eoirDragHint')}</span>
+        <div className="flex gap-1 font-mono text-[9px] shrink-0">
           {[
             { label: 'FLIR', val: 92 },
             { label: '50/50', val: 50 },
-            { label: 'TRUTH', val: 8 },
+            { label: t('groundReality'), val: 8 },
           ].map((preset) => (
             <button
               key={preset.label}

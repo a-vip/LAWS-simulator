@@ -1,4 +1,8 @@
 import type { SimPhase } from '../types';
+import type { Locale } from '../i18n';
+import { SCENARIOS_FR } from '../i18n/scenarios.fr';
+import { SCENARIOS_ES } from '../i18n/scenarios.es';
+import { SCENARIOS_AR } from '../i18n/scenarios.ar';
 
 export interface PlainStepCopy {
   headline: string;
@@ -591,9 +595,24 @@ export const PLAIN_SCENARIO_BRIEFS: Record<string, PlainScenarioBrief> = {
   },
 };
 
-export function getPlainStep(scenarioId: string, phase: SimPhase, fallbackText: string): PlainStepCopy {
-  const brief = PLAIN_SCENARIO_BRIEFS[scenarioId];
-  const step = brief?.steps?.[phase];
+export function getLocalizedScenarioBrief(
+  scenarioId: string,
+  locale: Locale = 'en'
+): PlainScenarioBrief | undefined {
+  if (locale === 'fr' && SCENARIOS_FR[scenarioId]) return SCENARIOS_FR[scenarioId];
+  if (locale === 'es' && SCENARIOS_ES[scenarioId]) return SCENARIOS_ES[scenarioId];
+  if (locale === 'ar' && SCENARIOS_AR[scenarioId]) return SCENARIOS_AR[scenarioId];
+  return PLAIN_SCENARIO_BRIEFS[scenarioId];
+}
+
+export function getPlainStep(
+  scenarioId: string,
+  phase: SimPhase,
+  fallbackText: string,
+  locale: Locale = 'en'
+): PlainStepCopy {
+  const brief = getLocalizedScenarioBrief(scenarioId, locale);
+  const step = brief?.steps?.[phase] ?? PLAIN_SCENARIO_BRIEFS[scenarioId]?.steps?.[phase];
   if (step) return step;
   return {
     headline: phase.replace(/_/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase()),

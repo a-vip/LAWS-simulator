@@ -2,12 +2,14 @@
 import { useState, useRef, useEffect, useCallback } from 'react';
 import { createPortal } from 'react-dom';
 import { SIM_VERSION } from '@/lib/constants';
+import { useT } from '@/lib/i18n';
 
 interface SupportButtonProps {
   onChangelogOpen?: () => void;
 }
 
 export function SupportButton({ onChangelogOpen }: SupportButtonProps) {
+  const t = useT();
   const [open, setOpen] = useState(false);
   const [copied, setCopied] = useState(false);
   const [mounted, setMounted] = useState(false);
@@ -92,7 +94,7 @@ export function SupportButton({ onChangelogOpen }: SupportButtonProps) {
 
         {/* Creator */}
         <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
-          <span style={{ fontSize: '7.5px', color: 'rgba(255,255,255,0.3)', fontWeight: 700, letterSpacing: '0.8px' }}>👤 CREATOR</span>
+          <span style={{ fontSize: '7.5px', color: 'rgba(255,255,255,0.3)', fontWeight: 700, letterSpacing: '0.8px' }}>👤 {t('supportCreator')}</span>
           <a
             href="https://aviperera.com" target="_blank" rel="noopener noreferrer"
             style={{
@@ -115,7 +117,7 @@ export function SupportButton({ onChangelogOpen }: SupportButtonProps) {
         {onChangelogOpen && (
           <>
             <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
-              <span style={{ fontSize: '7.5px', color: 'rgba(255,255,255,0.3)', fontWeight: 700, letterSpacing: '0.8px' }}>📋 UPDATE LOGS</span>
+              <span style={{ fontSize: '7.5px', color: 'rgba(255,255,255,0.3)', fontWeight: 700, letterSpacing: '0.8px' }}>📋 {t('supportUpdateLogs')}</span>
               <button
                 onClick={() => { setOpen(false); onChangelogOpen(); }}
                 style={{
@@ -128,7 +130,7 @@ export function SupportButton({ onChangelogOpen }: SupportButtonProps) {
                 onMouseEnter={(e) => { e.currentTarget.style.background = 'rgba(56,189,248,0.15)'; e.currentTarget.style.borderColor = '#38bdf8'; }}
                 onMouseLeave={(e) => { e.currentTarget.style.background = 'rgba(0,150,255,0.06)'; e.currentTarget.style.borderColor = 'rgba(56,189,248,0.2)'; }}
               >
-                VIEW CHANGELOG {SIM_VERSION}
+                {t('supportViewChangelog')} {SIM_VERSION}
               </button>
             </div>
             <div style={{ height: '1px', background: 'rgba(255,255,255,0.06)' }} />
@@ -137,7 +139,7 @@ export function SupportButton({ onChangelogOpen }: SupportButtonProps) {
 
         {/* Share */}
         <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
-          <span style={{ fontSize: '7.5px', color: 'rgba(255,255,255,0.3)', fontWeight: 700, letterSpacing: '0.8px' }}>⚡ SHARE</span>
+          <span style={{ fontSize: '7.5px', color: 'rgba(255,255,255,0.3)', fontWeight: 700, letterSpacing: '0.8px' }}>⚡ {t('supportShare')}</span>
           <button
             onClick={handleShare}
             style={{
@@ -152,7 +154,7 @@ export function SupportButton({ onChangelogOpen }: SupportButtonProps) {
             onMouseEnter={(e) => { if (!copied) { e.currentTarget.style.background = 'rgba(168,85,247,0.18)'; e.currentTarget.style.color = '#c084fc'; } }}
             onMouseLeave={(e) => { if (!copied) { e.currentTarget.style.background = 'rgba(168,85,247,0.08)'; e.currentTarget.style.color = '#a855f7'; } }}
           >
-            {copied ? '✓ LINK COPIED!' : '⇧ COPY SIM.SOVDASH.COM'}
+            {copied ? `✓ ${t('linkCopied')}` : `⇧ ${t('supportCopyUrl')}`}
           </button>
         </div>
 
@@ -160,7 +162,7 @@ export function SupportButton({ onChangelogOpen }: SupportButtonProps) {
 
         {/* Patronage */}
         <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
-          <span style={{ fontSize: '7.5px', color: 'rgba(255,255,255,0.3)', fontWeight: 700, letterSpacing: '0.8px' }}>❤️ SUPPORT THE WORK</span>
+          <span style={{ fontSize: '7.5px', color: 'rgba(255,255,255,0.3)', fontWeight: 700, letterSpacing: '0.8px' }}>❤️ {t('supportWork')}</span>
           <div style={{ display: 'flex', gap: '6px' }}>
             <a href="https://patreon.com/aviperera" target="_blank" rel="noopener noreferrer"
               style={{
@@ -209,7 +211,7 @@ export function SupportButton({ onChangelogOpen }: SupportButtonProps) {
         title="Support / By Avi"
       >
         <span style={{ color: '#ec4899', fontSize: '10px' }}>❤</span>
-        SUPPORT
+        {t('support')}
       </button>
       {dropdown}
     </>
